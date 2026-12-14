@@ -183,6 +183,7 @@ def compute_all_sets_stats(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict[s
     target_sets = sorted(list(range(1, 12)) + list(range(13, 56)) + [57, 59, 60])
     set_results = {}
     pairwise_errors = {}  # set_id -> DataFrame (12x12 in mK)
+    pairwise_means = {}   # set_id -> DataFrame (12x12 in mK)
 
     for sid in target_sets:
         rows = valid_cal_rows(lf, sid)
@@ -332,10 +333,12 @@ def compute_all_sets_stats(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict[s
             arr_off = np.array(off_mats)
             # Apply 3xIQR per pair when >=3 runs available, then std(ddof=1)
             e_mat = np.full((12, 12), np.nan)
+            m_mat = np.full((12, 12), np.nan)
             for i in range(12):
                 for j in range(12):
                     if i == j:
                         e_mat[i, j] = 0.0
+                        m_mat[i, j] = 0.0
                         continue
                     vals_ij = arr_off[:, i, j]
                     vals_ij = vals_ij[~np.isnan(vals_ij)]
@@ -347,7 +350,9 @@ def compute_all_sets_stats(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict[s
                             vals_ij = keep
                     if len(vals_ij) >= 2:
                         e_mat[i, j] = float(np.std(vals_ij, ddof=1))
+                        m_mat[i, j] = float(np.mean(vals_ij))
             pairwise_errors[sid] = pd.DataFrame(e_mat, index=crown_ids, columns=crown_ids)
+            pairwise_means[sid] = pd.DataFrame(m_mat, index=crown_ids, columns=crown_ids)
 
         set_results[sid] = {
             "round": rnd,
@@ -356,6 +361,7 @@ def compute_all_sets_stats(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict[s
             "discarded_ids": discarded_ids,
             "channels": ch_stats,
             "crown_ids": crown_ids,
+            "mean_matrix": pairwise_means.get(sid),
         }
 
     return set_results, pairwise_errors
@@ -446,15 +452,15 @@ def generate_run_level_plots(lf: pd.DataFrame, file_idx: dict[str, Path]):
     t_cool = (df_cool.index - df_cool.index[0]).total_seconds() / 60.0
     cmap12 = plt.cm.tab20(np.linspace(0, 0.9, 12))
     for i in range(1, 13):
-        lbl = "12 crown RTDs (Ch 1–12)" if i == 1 else None
+        lbl = "12 crown RTDs (S1–S12)" if i == 1 else None
         ax_a.plot(t_cool, df_cool[f"channel_{i}"], color=cmap12[i - 1], lw=1.05, alpha=0.9, label=lbl)
     for j, col_c in zip([13, 14], ["#333333", "#666666"]):
-        lbl = "2 central ref. RTDs (Ch 13–14)" if j == 13 else None
+        lbl = "2 central ref. RTDs (Ref. 1–2)" if j == 13 else None
         ax_a.plot(t_cool, df_cool[f"channel_{j}"], color=col_c, lw=1.1, ls="--", alpha=0.85, label=lbl)
 
     ax_a.set_xlabel("Elapsed time from start  [min]")
     ax_a.set_ylabel("Temperature  [K]")
-    ax_a.set_title("(a) Gradual cooldown and immersion (Set 10, Run 1)", fontsize=10.2)
+    ax_a.set_title("(a) Gradual pre-cooling and immersion", fontsize=10.2)
     ax_a.set_xlim(0, float(t_cool.max()) + 0.3)
     ax_a.set_ylim(68, 312)
     ax_a.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
@@ -462,10 +468,10 @@ def generate_run_level_plots(lf: pd.DataFrame, file_idx: dict[str, Path]):
 
     t_59 = (df_59.index - df_59.index[0]).total_seconds() / 60.0
     for i in range(1, 13):
-        lbl = "12 crown RTDs (Ch 1–12)" if i == 1 else None
+        lbl = "12 crown RTDs (S1–S12)" if i == 1 else None
         ax_b.plot(t_59, df_59[f"channel_{i}"], color=cmap12[i - 1], lw=1.0, alpha=0.9, label=lbl)
     for j, col_c in zip([13, 14], ["#222222", "#666666"]):
-        lbl = "2 central ref. RTDs (Ch 13–14)" if j == 13 else None
+        lbl = "2 central ref. RTDs (Ref. 1–2)" if j == 13 else None
         ax_b.plot(t_59, df_59[f"channel_{j}"], color=col_c, lw=1.05, ls="--", alpha=0.85, label=lbl)
 
     ax_b.axvspan(20.0, 40.0, color="#2b5c8f", alpha=0.08, label="Stable analysis window (20–40 min)")
@@ -473,7 +479,7 @@ def generate_run_level_plots(lf: pd.DataFrame, file_idx: dict[str, Path]):
     ax_b.axvline(40.0, color="#1b4f72", ls="--", lw=1.2)
     ax_b.set_xlabel("Elapsed time in LN$_2$ bath  [min]")
     ax_b.set_ylabel("Uncalibrated temperature  [K]")
-    ax_b.set_title("(b) 40-minute calibration run (Set 59, Run 3)", fontsize=10.2)
+    ax_b.set_title("(b) 40-minute calibration run in LN$_2$", fontsize=10.2)
     ax_b.set_xlim(0, float(t_59.max()))
     ax_b.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
     ax_b.legend(frameon=True, facecolor="white", edgecolor="0.82", loc="center left", fontsize=8.3)
@@ -514,14 +520,14 @@ def generate_run_level_plots(lf: pd.DataFrame, file_idx: dict[str, Path]):
     ax1.set_xlim(0, float(t_all.max()))
     ax1.set_xlabel("Elapsed time  [min]")
     ax1.set_ylabel(r"Raw offset $T_i(t) - T_{\mathrm{ref}}(t)$  [mK]")
-    ax1.set_title(f"(a) Raw crown offsets (ref: RTD {ref_id})", fontsize=10.0)
+    ax1.set_title("(a) Raw crown offsets (vs. Crown S1)", fontsize=10.0)
     ax1.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
 
     ax2.axhline(0.0, color="0.25", lw=0.8, ls=":")
     ax2.set_xlim(20.0, 40.0)
     ax2.set_ylim(-1.35, 1.35)
     ax2.set_xlabel("Analysis window time  [min]")
-    ax2.set_ylabel(r"Centered offset $\Delta T_i(t) - \overline{\Delta T}_i$  [mK]")
+    ax2.set_ylabel(r"Centered offset $\Delta T_{i,\mathrm{ref}}(t) - \Delta T_{i,\mathrm{ref}}^{(r)}$  [mK]")
     ax2.set_title("(b) Centered offsets (20–40 min)", fontsize=10.0)
     ax2.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
 
@@ -532,13 +538,81 @@ def generate_run_level_plots(lf: pd.DataFrame, file_idx: dict[str, Path]):
     ax3.set_ylim(0.0, 0.72)
     ax3.set_xlabel("Elapsed time  [min]")
     ax3.set_ylabel("One-minute binned RMS  [mK]")
-    ax3.set_title("(c) Temporal RMS stability (Ch 2–12)", fontsize=10.0)
+    ax3.set_title("(c) Short-term RMS stability (Crown S2–S12)", fontsize=10.0)
     ax3.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
     ax3.legend(frameon=True, facecolor="white", edgecolor="0.82", loc="upper right", fontsize=8.3)
 
     fig2.tight_layout()
     save_fig(fig2, "run_offsets_and_rms_set59")
     plt.close(fig2)
+
+    # --- 3) Clean paper version of intra-run V-profile across 4 valid runs (Set 59, zero internal IDs) ---
+    rows59 = valid_cal_rows(lf, 59)
+    fig3, (axv1, axv2) = plt.subplots(1, 2, figsize=(10.8, 4.05))
+    r_cols = ["#1b4f72", "#b03a2e", "#1e8449", "#7d3c98"]
+    r_mks = ["o", "s", "^", "D"]
+    k_signed = list(range(-6, 7))
+    ref_ch_v = 11  # Crown S11
+
+    for r_idx, (_, r) in enumerate(rows59.iterrows()):
+        p = find_txt_file(str(r["Filename"]).strip(), file_idx)
+        if p is None:
+            continue
+        df_r = load_raw_txt(p)
+        t_end = df_r.index.max()
+        w = df_r[df_r.index >= t_end - pd.Timedelta(minutes=20)]
+        rms_mat = np.zeros((12, 12))
+        for i in range(12):
+            for j in range(12):
+                if i != j:
+                    diff_ij = (w[f"channel_{i + 1}"] - w[f"channel_{j + 1}"]) * 1e3
+                    rms_mat[i, j] = float(diff_ij.std(ddof=1))
+        y_v = []
+        for k in k_signed:
+            ch_k = ((ref_ch_v - 1 + k) % 12)
+            y_v.append(rms_mat[ch_k, ref_ch_v - 1])
+        axv1.plot(
+            k_signed, y_v, marker=r_mks[r_idx % 4], color=r_cols[r_idx % 4],
+            lw=1.35, ms=5.0, label=f"Run {r_idx + 1}",
+        )
+
+        d_vals = list(range(0, 7))
+        d_means, d_sems = [0.0], [0.0]
+        for d in range(1, 7):
+            vals_d = []
+            for i in range(12):
+                for j in range(i + 1, 12):
+                    if min(abs(i - j), 12 - abs(i - j)) == d:
+                        vals_d.append(rms_mat[i, j])
+            arr_d = np.array(vals_d)
+            d_means.append(float(arr_d.mean()))
+            d_sems.append(float(arr_d.std(ddof=1) / np.sqrt(len(arr_d))))
+        axv2.errorbar(
+            d_vals, d_means, yerr=d_sems,
+            marker=r_mks[r_idx % 4], color=r_cols[r_idx % 4],
+            lw=1.35, ms=5.0, capsize=2.8, label=f"Run {r_idx + 1}",
+        )
+
+    axv1.set_xticks(k_signed)
+    axv1.set_ylim(0.0, 0.90)
+    axv1.set_xlabel("Relative angular step $k$ along crown ($30^\\circ$/step)")
+    axv1.set_ylabel(r"Intra-run dispersion $\sigma_{\mathrm{intra}}$  [mK]")
+    axv1.set_title("(a) Single crown reference (Crown S11)", fontsize=10.1)
+    axv1.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
+    axv1.legend(frameon=True, facecolor="white", edgecolor="0.82", loc="upper center")
+
+    axv2.set_xticks(list(range(0, 7)))
+    axv2.set_xticklabels([f"{d}\n({d*30}°)" for d in range(0, 7)])
+    axv2.set_ylim(0.0, 0.70)
+    axv2.set_xlabel("Circular separation distance $d$ along crown")
+    axv2.set_ylabel(r"Mean pairwise $\sigma_{\mathrm{intra}}$  [mK]")
+    axv2.set_title("(b) Averaged over all 12 crown sensors (mean $\\pm$ SEM)", fontsize=10.1)
+    axv2.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
+    axv2.legend(frameon=True, facecolor="white", edgecolor="0.82", loc="lower right")
+
+    fig3.tight_layout()
+    save_fig(fig3, "crown_intrarun_v_profile")
+    plt.close(fig3)
 
 
 def generate_set_level_plots(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict[str, Path],
@@ -596,20 +670,27 @@ def generate_set_level_plots(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict
 
         is_disc = sid in discarded37
         is_bridge = (ch == 3)
-        tag = " [EXCLUDED]" if is_disc else (" [BRIDGE PAIR]" if is_bridge else (" [CENTRAL REF]" if ch == 13 else ""))
         title_col = "#922b21" if is_disc else ("#1b4f72" if is_bridge else "black")
         if is_disc:
             for sp in ax.spines.values():
                 sp.set_edgecolor("#b03a2e")
                 sp.set_linewidth(1.35)
 
-        ch_lbl = f"Ch {ch} ({sid})" if ch <= 12 else f"Ref Ch 13 ({sid})"
-        ax.set_title(f"{ch_lbl} vs {ref_sid}{tag}", fontsize=8.6, color=title_col, pad=3.5)
+        ref_lbl = "Bridge B1 (S3)" if ref_ch == 3 else "Bridge B2 (S9)"
+        if is_bridge:
+            panel_title = "Bridge B1 (S3) vs. Bridge B2 (S9)"
+        elif ch == 13:
+            panel_title = "Central Ref. 1 vs. Bridge B1 (S3)"
+        elif is_disc:
+            panel_title = f"Crown S{ch} vs. {ref_lbl.split()[0]} {ref_lbl.split()[1]} [EXCLUDED]"
+        else:
+            panel_title = f"Crown S{ch} vs. {ref_lbl.split()[0]} {ref_lbl.split()[1]}"
+        ax.set_title(panel_title, fontsize=8.6, color=title_col, pad=3.5)
         ax.grid(True, linestyle="--", linewidth=0.45, alpha=0.35)
         ax.set_xlim(0, 20)
         ax.text(
             0.97, 0.94,
-            f"$\\bar{{\\mu}} = {mu_w:.2f}$ mK\n$\\sigma_{{\\mathrm{{rep}}}} = {sig_rep:.2f}$ mK",
+            f"$\\overline{{\\Delta T}} = {mu_w:.2f}$ mK\n$\\sigma_{{\\mathrm{{rep}}}} = {sig_rep:.2f}$ mK",
             transform=ax.transAxes, ha="right", va="top", fontsize=7.7,
             bbox=dict(boxstyle="round,pad=0.22", facecolor="white", edgecolor="#b03a2e" if is_disc else "0.78", alpha=0.92),
         )
@@ -619,13 +700,9 @@ def generate_set_level_plots(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict
     for ax in axes[2, :]:
         ax.set_xlabel("Window time (20–40 min)  [min]", fontsize=9.2)
     for ax in axes[:, 0]:
-        ax.set_ylabel(r"$T_{\mathrm{ref}} - T_i$  [mK]", fontsize=9.2)
+        ax.set_ylabel(r"$T_{\mathrm{ref}}(t) - T_i(t)$  [mK]", fontsize=9.2)
 
-    fig1.suptitle(
-        "Calibration Set 37 — Four-run offset repeatability (local bridge references: RTDs 55014 and 55084)",
-        fontsize=10.8, y=0.99,
-    )
-    fig1.tight_layout(rect=[0, 0, 1, 0.965])
+    fig1.tight_layout()
     save_fig(fig1, "offset_repeatability_set_37")
     plt.close(fig1)
 
@@ -659,7 +736,7 @@ def generate_set_level_plots(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict
         medians.append(float(np.median(arr_e)))
         n_pairs_list.append(len(arr_e))
 
-    fig2, axd = plt.subplots(figsize=(6.5, 4.3))
+    fig2, axd = plt.subplots(figsize=(6.2, 4.05))
     axd.errorbar(
         d_list, means, yerr=sems,
         fmt="-o", color="#1b4f72", ecolor="#1b4f72", lw=1.4, ms=5.5, capsize=3.2,
@@ -668,7 +745,7 @@ def generate_set_level_plots(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict
     axd.plot(
         d_list, medians,
         "--s", color="#b03a2e", lw=1.15, ms=4.5, alpha=0.88,
-        label="Median pairwise repeatability error",
+        label="Median pairwise repeatability",
     )
     for d in range(1, 7):
         axd.annotate(
@@ -683,8 +760,7 @@ def generate_set_level_plots(lf: pd.DataFrame, sensors_cfg: dict, file_idx: dict
     axd.set_xlim(-0.3, 6.35)
     axd.set_ylim(0, max(means) * 1.22)
     axd.set_xlabel("Circular separation distance $d$ along 12-RTD crown")
-    axd.set_ylabel(r"Inter-run repeatability error $E_{ij}$  [mK]")
-    axd.set_title("Pairwise repeatability error vs. circular crown distance (excl. discarded)", fontsize=10.1)
+    axd.set_ylabel(r"Run-to-run repeatability $\sigma_{\mathrm{rep},ij}$  [mK]")
     axd.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
     axd.legend(frameon=True, facecolor="white", edgecolor="0.82", loc="lower right")
     fig2.tight_layout()
@@ -785,19 +861,19 @@ def generate_histograms_and_sigmas(set_results: dict):
     axh1.hist(
         v_r1, bins=bins_a, density=True, histtype="stepfilled",
         color="#2b5c8f", alpha=0.30, edgecolor="#1b4f72", lw=1.35,
-        label=f"Round 1: 47 sets ($n={len(v_r1)}$, $\\mu={v_r1.mean():.2f}$, $\\sigma={v_r1.std():.2f}$ mK)",
+        label=f"Round 1: 47 tree sets ($n={len(v_r1)}$, $\\mu={v_r1.mean():.2f}$, $\\sigma={v_r1.std():.2f}$ mK)",
     )
     axh1.hist(
         v_r2, bins=bins_a, density=True, histtype="stepfilled",
         color="#e67e22", alpha=0.30, edgecolor="#b9770e", lw=1.35,
-        label=f"Round 2: Sets 49–55 ($n={len(v_r2)}$, $\\mu={v_r2.mean():.2f}$, $\\sigma={v_r2.std():.2f}$ mK)",
+        label=f"Round 2: 7 bridge sets ($n={len(v_r2)}$, $\\mu={v_r2.mean():.2f}$, $\\sigma={v_r2.std():.2f}$ mK)",
     )
     axh1.hist(
         v_r3, bins=bins_a, density=True, histtype="step",
         edgecolor="#1e8449", lw=1.75, ls="-",
-        label=f"Round 3: Set 57 ($n={len(v_r3)}$, $\\mu={v_r3.mean():.2f}$, $\\sigma={v_r3.std():.2f}$ mK)",
+        label=f"Round 3: 1 bridge set ($n={len(v_r3)}$, $\\mu={v_r3.mean():.2f}$, $\\sigma={v_r3.std():.2f}$ mK)",
     )
-    axh1.axvline(3.0, color="#b03a2e", ls="--", lw=1.05, label="3.0 mK cut (Sets $\\geq 19$)")
+    axh1.axvline(3.0, color="#b03a2e", ls="--", lw=1.05, label="3.0 mK acceptance cut")
     axh1.set_xlim(0.0, 4.5)
     axh1.set_xlabel(r"Repeatability standard deviation $\sigma_{\mathrm{rep}}$  [mK]")
     axh1.set_ylabel("Probability density  [mK$^{-1}$]")
@@ -817,14 +893,14 @@ def generate_histograms_and_sigmas(set_results: dict):
     axh2.hist(
         raw_clipped, bins=bins_b_ext, histtype="stepfilled",
         color="#c0392b", alpha=0.25, edgecolor="#922b21", lw=1.25,
-        label=f"Before cuts & rescue ($n={len(v_r1_raw_unique)}$, $\\mu={v_r1_raw_unique.mean():.2f}$, $\\sigma={v_r1_raw_unique.std():.2f}$ mK)",
+        label=f"Before cuts & re-testing ($n={len(v_r1_raw_unique)}$, $\\mu={v_r1_raw_unique.mean():.2f}$, $\\sigma={v_r1_raw_unique.std():.2f}$ mK)",
     )
     axh2.hist(
         val_clipped, bins=bins_b_ext, histtype="stepfilled",
         color="#2b5c8f", alpha=0.35, edgecolor="#1b4f72", lw=1.35,
-        label=f"Validated after rescue ($n={len(v_r1)}$, $\\mu={v_r1.mean():.2f}$, $\\sigma={v_r1.std():.2f}$ mK)",
+        label=f"Validated after re-testing ($n={len(v_r1)}$, $\\mu={v_r1.mean():.2f}$, $\\sigma={v_r1.std():.2f}$ mK)",
     )
-    axh2.axvline(3.0, color="#b03a2e", ls="--", lw=1.05, label="3.0 mK cut (5.0 mK up to Set 18)")
+    axh2.axvline(3.0, color="#b03a2e", ls="--", lw=1.05, label="3.0 mK cut (5.0 mK in initial sets)")
     if n_overflow > 0:
         axh2.annotate(
             f"Overflow\n$>5.5$ mK\n($n={n_overflow}$, up to 25 mK)",
@@ -840,13 +916,83 @@ def generate_histograms_and_sigmas(set_results: dict):
     axh2.set_xticklabels(["0", "1", "2", "3", "4", "5", ">5.5"])
     axh2.set_xlabel(r"Repeatability standard deviation $\sigma_{\mathrm{rep}}$  [mK]")
     axh2.set_ylabel("Number of unique Round 1 entries")
-    axh2.set_title("(b) Round 1 unique sensors: effect of cuts and rescue", fontsize=10.2)
+    axh2.set_title("(b) Round 1 unique sensors: effect of cuts and re-testing", fontsize=10.2)
     axh2.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
     axh2.legend(frameon=True, facecolor="white", edgecolor="0.82", fontsize=7.9, loc="upper right")
 
     fig2.tight_layout()
     save_fig(fig2, "repeatability_histograms_rounds")
     plt.close(fig2)
+
+    # --- 3) Calibration constants and closure of the multi-round tree (from recompute_tree_constants.py) ---
+    generate_constants_figure(set_results)
+
+
+
+def generate_constants_figure(set_results: dict):
+    """Calibration constants C_i = T_i - T_ABS and closure of the paths (recomputed, see recompute_tree_constants.py)."""
+    plt = apply_pub_style()
+    rec = REPO_PKG / "data" / "results" / "calibration_constants_recomputed.csv"
+    if not rec.exists():
+        raise FileNotFoundError("Run scripts/recompute_tree_constants.py first.")
+    df = pd.read_csv(rec)
+    c_mk = (df["C_K"].values - df["C_K"].mean()) * 1e3
+    ms = df[df["N_paths"] >= 2]
+    spread = ms["path_spread_K"].values * 1e3
+
+    # Bridge pairs promoted from Round 1 to Round 2: difference between the two measurements of the same pair
+    r2_ids = [49, 51, 52, 53, 54]
+    r1_ids = [s for s in sorted(set_results) if s in list(range(3, 9)) + list(range(16, 40))]
+    bdiff = []
+    for s1 in r1_ids:
+        m1 = set_results[s1].get("mean_matrix")
+        if m1 is None:
+            continue
+        for s2 in r2_ids:
+            m2 = set_results.get(s2, {}).get("mean_matrix")
+            if m2 is None:
+                continue
+            common = [x for x in m1.index[:12] if x in m2.index[:12]]
+            if len(common) == 2:
+                a, b = common
+                d1, d2 = float(m1.loc[a, b]), float(m2.loc[a, b])
+                if np.isfinite(d1) and np.isfinite(d2):
+                    bdiff.append(d2 - d1)
+    bdiff = np.array(bdiff)
+    print(f"[constants] n={len(df)}, spread(C_i)={np.std(c_mk, ddof=1):.1f} mK")
+    print(f"[closure] n={len(spread)}, median={np.median(spread):.2f}, p95={np.percentile(spread,95):.2f}, max={spread.max():.2f} mK, "
+          f"<5mK: {100*np.mean(spread<5):.1f}%, <10mK: {100*np.mean(spread<10):.1f}%")
+    print(f"[bridge R1->R2] n={len(bdiff)}, mean={bdiff.mean():+.2f}, RMS={np.sqrt(np.mean(bdiff**2)):.2f}, max|d|={np.abs(bdiff).max():.2f} mK")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.0))
+    ax1.hist(c_mk, bins=np.linspace(-420, 480, 31), color="#2b5c8f", alpha=0.85, edgecolor="#1c2833", lw=0.7)
+    ax1.axvspan(-5.0, 5.0, color="#c0392b", alpha=0.30, lw=0)
+    ax1.annotate("$\\pm 5$ mK", xy=(0, 38), xytext=(95, 41), fontsize=8.6, color="#922b21",
+                 arrowprops=dict(arrowstyle="->", color="#922b21", lw=0.9))
+    ax1.set_xlim(-420, 480)
+    ax1.set_xlabel(r"Calibration constant $C_i - \langle C \rangle$  [mK]")
+    ax1.set_ylabel("Number of RTDs")
+    ax1.set_title("(a) Offsets of the calibrated RTDs", fontsize=10.2)
+    ax1.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
+    ax1.text(0.97, 0.95, f"$n = {len(c_mk)}$ RTDs\nr.m.s. $= {np.std(c_mk, ddof=1):.0f}$ mK",
+             transform=ax1.transAxes, ha="right", va="top", fontsize=8.6,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="0.8", alpha=0.94))
+
+    ax2.hist(spread, bins=np.arange(0, 12.5, 0.75), color="#1e8449", alpha=0.80, edgecolor="#1c2833", lw=0.7)
+    ax2.axvline(5.0, color="#b03a2e", ls="--", lw=1.2, label="5 mK")
+    ax2.set_xlim(0, 12.2)
+    ax2.set_xlabel(r"Spread of the paths of one RTD (max $-$ min)  [mK]")
+    ax2.set_ylabel("Number of RTDs")
+    ax2.set_title("(b) Consistency of the independent paths", fontsize=10.2)
+    ax2.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
+    ax2.text(0.97, 0.95, f"$n = {len(spread)}$ RTDs (2\u20134 paths)\nmedian $= {np.median(spread):.1f}$ mK\n"
+             f"$<5$ mK: ${100*np.mean(spread<5):.0f}\\%$\n$<10$ mK: ${100*np.mean(spread<10):.0f}\\%$",
+             transform=ax2.transAxes, ha="right", va="top", fontsize=8.6,
+             bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="0.8", alpha=0.94))
+    ax2.legend(loc="center right", frameon=True, edgecolor="0.82")
+    fig.tight_layout()
+    save_fig(fig, "calibration_constants_and_closure")
+    plt.close(fig)
 
 
 def generate_tree_schematics():
@@ -889,39 +1035,39 @@ def generate_tree_schematics():
     for ry, rtxt in [(8.5, "Round 1"), (22.0, "Round 2"), (35.5, "Round 3"), (48.0, "Round 4")]:
         ax.text(0.2, ry, rtxt, ha="left", va="center", fontsize=9.4, fontweight="bold", color="#1b4f72")
 
-    # Sets 1-2 + Central Ref Set 58
-    draw_box(15.5, 8.5, 12.6, 6.2, "Sets 1–2", "24 RTDs (early APAs)", done=True)
-    draw_box(15.5, 22.0, 12.6, 6.2, "Ref. Set 58", "12 central bath refs.", done=True)
+    # Early APA sets + Central Reference Cross-Calibration Set
+    draw_box(15.5, 8.5, 12.6, 6.2, "Early APA sets", "2 sets (24 RTDs)", done=True)
+    draw_box(15.5, 22.0, 12.6, 6.2, "Central Ref. Set", "12 bath ref. probes", done=True)
     arrow(15.5, 11.8, 15.5, 18.7, "central\nrefs", lx=-3.6, ly=-0.3)
 
-    # Main Left Branch: 36 R1 sets -> 6 R2 sets (49-54) -> R3 Set 57
+    # Main Left Branch: 36 R1 sets -> 6 R2 sets (R2-1..R2-6) -> R3-1
     r1_left_xs = [27.5, 36.2, 44.9, 53.6, 62.3, 71.0]
-    r2_labels = ["Set 49", "Set 50", "Set 51", "Set 52", "Set 53", "Set 54"]
+    r2_labels = [f"Bridge R2-{k}" for k in range(1, 7)]
     for idx_g, gx in enumerate(r1_left_xs):
         draw_box(gx, 8.5, 7.6, 6.2, "6 R1 sets", "72 RTDs", done=True)
-        draw_box(gx, 22.0, 7.6, 6.0, r2_labels[idx_g], "12 raised", done=True)
+        draw_box(gx, 22.0, 7.6, 6.0, r2_labels[idx_g], "12 bridge RTDs", done=True, title_fs=8.1, sub_fs=7.1)
         arrow(gx, 11.8, gx, 18.9, "2/set" if idx_g == 0 else None, lx=-2.5)
         arrow(gx, 25.2, 49.25, 32.2)
 
-    ax.text(49.25, 2.2, "Main branch: 36 Round 1 sets (Sets 3–11, 13–39, incl. rescued) — all calibrated",
+    ax.text(49.25, 2.2, "Main branch: 36 Round 1 sets (incl. re-tested sets) — all calibrated",
             ha="center", fontsize=8.0, color="#1c2833")
 
-    draw_box(49.25, 35.5, 19.5, 6.2, "Round 3 — Set 57", "12 raised RTDs (2 per R2 set)", done=True)
+    draw_box(49.25, 35.5, 19.5, 6.2, "Round 3 — Bridge R3-1", "12 bridge RTDs (2 per R2 set)", done=True)
 
-    # Right Branch: Sets 40-45 -> Set 55 (done), and Sets 46-48, 59-60 + 64-65 -> Set 56 (scheduled) -> Set 62 -> Set 63
-    draw_box(81.5, 8.5, 8.6, 6.2, "Sets 40–45", "72 RTDs", done=True)
-    draw_box(81.5, 22.0, 8.6, 6.0, "Set 55", "12 raised", done=True)
+    # Right Branch: 6 R1 sets -> R2-7 (done), and 7 R1 sets (5 done, 2 sched.) -> R2-8 (sched.) -> R3-2 -> R4
+    draw_box(81.5, 8.5, 8.6, 6.2, "6 R1 sets", "72 RTDs", done=True)
+    draw_box(81.5, 22.0, 8.6, 6.0, "Bridge R2-7", "12 bridge RTDs", done=True, title_fs=8.1, sub_fs=7.1)
     arrow(81.5, 11.8, 81.5, 18.9, "2/set", lx=-2.5)
 
-    draw_box(94.5, 8.5, 14.2, 6.2, "Sets 46–48, 59–60", "+ Sets 64–65 (5 done, 2 pend.)", done=False, dashed=True, title_fs=8.0, sub_fs=7.1)
-    draw_box(94.5, 22.0, 10.5, 6.0, "Set 56", "scheduled", done=False, dashed=True)
+    draw_box(94.5, 8.5, 14.2, 6.2, "7 R1 sets", "5 calibrated, 2 sched.", done=False, dashed=True, title_fs=8.2, sub_fs=7.2)
+    draw_box(94.5, 22.0, 10.5, 6.0, "Bridge R2-8", "scheduled", done=False, dashed=True, title_fs=8.1)
     arrow(94.5, 11.8, 94.5, 18.9)
 
-    draw_box(88.0, 35.5, 17.5, 6.2, "Round 3 — Set 62", "12 RTDs (6 from 55, 6 from 56)", done=False, dashed=True, sub_fs=7.2)
+    draw_box(88.0, 35.5, 17.5, 6.2, "Round 3 — Bridge R3-2", "12 bridge RTDs (6 + 6, sched.)", done=False, dashed=True, title_fs=8.2, sub_fs=7.1)
     arrow(81.5, 25.2, 86.2, 32.2, "6", lx=-1.8)
     arrow(94.5, 25.2, 89.8, 32.2, "6", lx=1.8)
 
-    draw_box(73.5, 48.0, 23.5, 6.2, "Round 4 Closure — Set 63", "Global FD-HD reference link (scheduled)", done=False, dashed=True)
+    draw_box(73.5, 48.0, 23.5, 6.2, "Round 4 Global Closure", "Links both Round 3 branches (scheduled)", done=False, dashed=True)
     arrow(49.25, 38.8, 67.5, 44.8, "6 RTDs", lx=-4.2, ly=0.8)
     arrow(88.0, 38.8, 79.5, 44.8, "6 RTDs", lx=4.2, ly=0.8)
 
@@ -930,8 +1076,8 @@ def generate_tree_schematics():
     leg_pend = FancyBboxPatch((9.2, 46.6), 2.4, 2.1, boxstyle="round,pad=0.08", facecolor=col_pend_fill, edgecolor=col_pend, lw=1.2, ls="--")
     ax.add_patch(leg_done)
     ax.add_patch(leg_pend)
-    ax.text(12.4, 51.25, "Calibrated in LN$_2$ (49 R1 sets, 7 R2 sets, R3 Set 57, Ref Set 58)", va="center", fontsize=8.0)
-    ax.text(12.4, 47.65, "Scheduled closure sets (R1 Sets 64–65, R2 Set 56, R3 Set 62, R4 Set 63)", va="center", fontsize=8.0)
+    ax.text(12.4, 51.25, "Calibrated in LN$_2$ (49 Round 1 sets, 7 Round 2 sets, 1 Round 3 set, 1 central-ref. set)", va="center", fontsize=8.0)
+    ax.text(12.4, 47.65, "Scheduled closure sets (2 Round 1, 1 Round 2, 1 Round 3, 1 Round 4)", va="center", fontsize=8.0)
 
     fig1.tight_layout()
     save_fig(fig1, "fd_hd_calibration_tree")
@@ -971,7 +1117,7 @@ def generate_tree_schematics():
     lp = FancyBboxPatch((15.4, 27.6), 2.2, 2.0, boxstyle="round,pad=0.05", facecolor=col_pend_fill, edgecolor=col_pend, lw=1.2, ls="--")
     ax2.add_patch(ld)
     ax2.add_patch(lp)
-    ax2.text(18.6, 31.8, "Measured in LN$_2$ (FRAME_SET1–15)", va="center", fontsize=8.0)
+    ax2.text(18.6, 31.8, "Measured in LN$_2$ (15 Round 1 sets, 156 RTDs)", va="center", fontsize=8.0)
     ax2.text(18.6, 28.6, "Round 2 linking set (scheduled)", va="center", fontsize=8.0)
 
     fig2.tight_layout()
@@ -1033,7 +1179,7 @@ def generate_frame_and_ref58_figure(lf: pd.DataFrame, file_idx: dict[str, Path])
     ax1.set_xlim(0.0, 6.5)
     ax1.set_xlabel("Run-to-run offset repeatability $\\sigma_{\\mathrm{rep}}$ [mK]")
     ax1.set_ylabel("Number of frame sensors")
-    ax1.set_title("(a) Standard APA frame RTDs (FRAME_SET4–15)", pad=7)
+    ax1.set_title("(a) Standard APA frame RTDs (12 multi-run sets)", pad=7)
     ax1.grid(True, linestyle=":", alpha=0.45)
     stats_box = (
         f"$n = {len(crown_sigmas)}$ crown pairs\n"
@@ -1080,11 +1226,11 @@ def generate_frame_and_ref58_figure(lf: pd.DataFrame, file_idx: dict[str, Path])
     ax2.errorbar([], [], yerr=[], fmt="none", ecolor="#2c3e50", elinewidth=1.25, capsize=3.5, label="$\\pm 1\\sigma_{\\mathrm{rep}}$")
     ax2.axhline(0.0, color="#7f8c8d", linestyle="--", linewidth=0.9, zorder=1)
     ax2.set_xticks(x_pos)
-    ax2.set_xticklabels(probes_other, rotation=38, ha="right", fontsize=8.3)
+    ax2.set_xticklabels([f"Ref. {k}" for k in range(2, len(probes_other) + 2)], rotation=32, ha="right", fontsize=8.4)
     ax2.set_ylim(-3.9, 4.3)
-    ax2.set_ylabel(f"Centered offset residual vs. RTD {ref_master} [mK]")
-    ax2.set_xlabel("Central reference RTD ID (Set 58 crown)")
-    ax2.set_title("(b) Central reference probes cross-calibration (Set 58)", pad=7)
+    ax2.set_ylabel("Centered offset residual vs. Ref. 1  [mK]")
+    ax2.set_xlabel("Central bath reference probe")
+    ax2.set_title("(b) Central bath reference probes cross-calibration", pad=7)
     ax2.grid(True, linestyle=":", alpha=0.45)
     ax2.text(
         0.03, 0.95,
