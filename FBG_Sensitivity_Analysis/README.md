@@ -6,18 +6,18 @@ Framework for thermal sensitivity calibration and cryogenic tracking resolution 
 
 ## 🔬 Overview & Fibers Analyzed
 
-The project analyzes 7 optical fibers (17 individual FBG sensors) across 21 cryogenic runs:
+The project analyzes 7 optical fibers (17 individual FBG sensors) across 21 cryogenic runs (cladding diameter $d = 125\ \mu\text{m}$ for all fibers):
 
-| Fiber Name | Coating / Diameter | Sensors | Plateaus (R1/R2/R3) | Total Rows | Calibrated Sensitivity (pm/K) | Good Tracking RMS (mK) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **DW-3** | Draw Tower (125 µm) | 4 (S1–S4) | 19 (5 / 7 / 7) | 71 | 4.67 – 4.78 | 3.32 – 28.53 |
-| **FBGS-2** | DTG ORMOCER (125 µm) | 4 (S0–S3) | 25 (8 / 9 / 8) | 100 | 7.12 – 7.27 | 8.59 – 15.53 |
-| **POLY-2** | Polyimide (125 µm) | 2 (S0, S1) | 23 (9 / 7 / 7) | 46 | 3.64 | 3.62 – 8.02 |
-| **PEEK-1** | PEEK (450 µm) | 1 (S0) | 17 (8 / 6 / 3) | 17 | 20.59 | 4.14 ± 2.04 |
-| **PEEK-3** | PEEK (450 µm) | 1 (S0) | 18 (7 / 7 / 4) | 18 | 3.09 | 8.09 ± 3.17 |
-| **PEEK-7** | PEEK (450 µm) | 3 (S1–S3) | 20 (7 / 8 / 5) | 60 | 18.92 – 20.26 | 17.49 ± 11.08 |
-| **PEEK-4** | PEEK (450 µm) | 2 (S0, S1) | 20 (7 / 5 / 8) | 40 | 18.23 – 19.58 | 3.45 (S0) / 12.52 (S1) |
-| **TOTAL** | — | **17** | **142 plateaus** | **352** | — | — |
+| Lab ID | Paper v7 ID | Coating (Base / Outer) | Outer Diameter ($\mu\text{m}$) | Sensors | Plateaus (R1/R2/R3) | Total Rows | Calibrated Sensitivity (pm/K) | Good Tracking RMS (mK) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **DW-3** | `ORMOT-1` | ORMOCER-T (DTG) | $157 \pm 3$ | 4 (S1–S4) | 19 (5 / 7 / 7) | 71 | 4.67 – 4.78 | 3.32 – 28.53 |
+| **FBGS-2** | `ORMO-1` | ORMOCER (DTG) | $195 \pm 1$ | 4 (S0–S3) | 25 (8 / 9 / 8) | 100 | 7.12 – 7.27 | 8.59 – 15.53 |
+| **POLY-2** | `POLY-1` | Polyimide | $154 \pm 1$ | 2 (S0, S1) | 23 (9 / 7 / 7) | 46 | 3.64 | 3.62 – 8.02 |
+| **PEEK-1** | `PEEK-1` | Polyimide buffer + extruded PEEK | $434 \pm 2$ | 1 (S0) | 17 (8 / 6 / 3) | 17 | 20.59 | 4.14 ± 2.04 |
+| **PEEK-3** | `POLY-2` | Polyimide + thin extruded PEEK skin | $155 \pm 1$ *(to confirm)* | 1 (S0) | 18 (7 / 7 / 4) | 18 | 3.09 | 8.09 ± 3.17 |
+| **PEEK-7** | `PEEK-2` | Polyimide buffer + extruded PEEK | $409 \pm 6$ | 3 (S1–S3) | 20 (7 / 8 / 5) | 60 | 18.92 – 20.26 | 17.49 ± 11.08 |
+| **PEEK-4** | `PEEK-4` | Polyimide buffer + extruded PEEK | $390 \pm 6$ | 2 (S0, S1) | 20 (7 / 5 / 8) | 40 | 18.23 – 19.58 | 3.45 (S0) / 12.52 (S1) |
+| **TOTAL** | — | — | — | **17** | **142 plateaus** | **352** | — | — |
 
 ---
 
@@ -25,8 +25,9 @@ The project analyzes 7 optical fibers (17 individual FBG sensors) across 21 cryo
 
 ```
 FBG_Sensitivity_Analysis/
-├── reference/                         # Single source of truth (notebook-verified data)
-│   ├── fibers.csv                     # 7 fibers metadata, coatings, and specs
+├── reference/                         # Single source of truth (notebook-verified data & specs)
+│   ├── fibers.csv                     # 7 fibers metadata, coatings, and measured diameters
+│   ├── fiber_specs_index.csv          # Traceability linking lab IDs, paper IDs, datasheets & delivery notes
 │   ├── runs.csv                       # 21 experimental runs (timestamps, TIME_SHIFT, trims)
 │   ├── sensors.csv                    # 17 sensors base wavelengths and status
 │   ├── sensitivity.csv                # Calibrated sensitivities (Pol P, Pol S, Mean, GLOBAL)
@@ -39,10 +40,12 @@ FBG_Sensitivity_Analysis/
 │   ├── unified_fbg_tracking_resolution.pdf/.png  # Global ranking across all 17 sensors
 │   ├── unified_fiber_comparison.pdf/.png         # Fiber-by-fiber comparative cards
 │   ├── unified_rtd_plateau_quality.pdf/.png      # Global RTD bath stability overview
-│   └── *_splines_diagnostic_grid.pdf/.png        # Individual sensor 20-plateau diagnostic grids
+│   └── *_splines_diagnostic_grid.pdf/.png        # Individual sensor plateau diagnostic grids
 ├── scripts/                           # Processing, synchronization and plotting pipeline
+│   ├── generate_*_paper_plots.py / generate_fig*.py  # NIMA paper figure scripts
+│   ├── generate_*_plots.py / fiber_tracking_lag.py   # Systematic lag-tracking suite (17 sensors)
 │   ├── sync_*_reference.py            # Scripts to populate reference/ from notebooks
-│   ├── generate_*_sensor_grids.py     # Diagnostic spline grid generators
+│   ├── generate_*_sensor_grids.py     # Diagnostic spline grid generators for slides
 │   ├── plot_all_fibers_unified_summary.py        # Global summary table generator
 │   └── plot_unified_fbg_tracking_resolution.py   # Global ranking plot generator
 ├── slides/                            # LaTeX Beamer presentation
@@ -50,6 +53,12 @@ FBG_Sensitivity_Analysis/
 │   ├── rtd_plateau_quality_all_fibers.tex        # Beamer presentation LaTeX source
 │   ├── rtd_plateau_quality_all_fibers.pdf        # Compiled 31-slide presentation
 │   └── archive/                       # Archive of intermediate draft presentations
+├── submission_nima/                   # Elsevier NIMA submission texts only (LaTeX draft lives in
+│   ├── cover_letter.txt               # github.com/garpol/Draft-paper-fibras-rep.-2026 / Overleaf)
+│   ├── declaration_of_interests.txt
+│   └── highlights.txt
+├── docs/                              # Experiment notes, hardware specs, and local thesis reports
+├── notebooks/                         # Per-fiber Jupyter Notebooks used for calibration
 ├── AGENTS.md                          # Mandatory agent rules and single source of truth guidelines
 └── README.md                          # Repository documentation
 ```
@@ -97,7 +106,18 @@ python3 scripts/plot_all_fibers_unified_summary.py
 python3 scripts/plot_unified_fbg_tracking_resolution.py
 ```
 
-### 3. Build & Compile Presentation Slides
+### 3. Regenerate NIMA Paper Figures
+```bash
+python3 scripts/generate_saturation_plot_unified.py
+python3 scripts/generate_workflow_diagram.py
+python3 scripts/generate_fig2_peek4_repeatability.py
+python3 scripts/generate_fig5_sensitivity_vs_area.py
+python3 scripts/generate_fig_noise_floor_benchmark.py
+python3 scripts/generate_peek4_anselmo_paper_plots.py
+python3 scripts/generate_peek4_vs_peek3_histogram.py
+```
+
+### 4. Build & Compile Presentation Slides
 ```bash
 python3 slides/build_slides.py
 cd slides

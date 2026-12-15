@@ -21,3 +21,6 @@ backup_history/
 *.nav
 *.snm
 *.vrb
+
+# Personal thesis annual reports (keep locally, do not commit binaries)
+docs/Informe_Anual_*.docx

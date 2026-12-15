@@ -1,0 +1,8 @@
+Highlights (Elsevier NIM-A — max 85 characters per bullet including spaces):
+
+- Cryogenic FBG sensors calibrated between 77 and 93 K in pressurized liquid N2.
+- Seven fibers with PEEK, Ormocer, Ormocer-T, and polyimide coatings are tested.
+- Thick PEEK coatings (391-434 um) boost cryogenic sensitivity up to 20.6 pm/K.
+- Calibration repeatability across thermal cycles is better than 4% for all fibers.
+- Thick PEEK FBGs track reference RTDs within 3-5 mK, meeting DUNE requirements.
+

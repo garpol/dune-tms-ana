@@ -1,0 +1,22 @@
+Dear Editors of Nuclear Instruments and Methods in Physics Research Section A,
+
+Please find enclosed our manuscript entitled "R&D on millikelvin-precision temperature sensing with FBG sensors for cryogenic environments" by V. García, J. Álvarez, S. Benítez, J. Capó, A. Cervera, J. Soto, S. Teruel, and N. Yahlali, which we submit for consideration for publication as an original research article in Nuclear Instruments and Methods in Physics Research Section A (NIM-A).
+
+Large-scale Liquid Argon Time Projection Chambers (LArTPCs), such as the Far Detector Vertical Drift (FD-VD) module of the Deep Underground Neutrino Experiment (DUNE), require vertical temperature profiling with a precision better than 5 mK to monitor liquid argon recirculation and purity. However, deploying conventional four-wire electrical Resistance Temperature Detectors (RTDs) near the active volume of the Vertical Drift detector is restricted by the high-voltage cathode operating at approximately 320 kV. Optical Fiber Bragg Grating (FBG) sensors offer a dielectric, EMI-immune, and highly multiplexable alternative, provided their inherently low cryogenic sensitivity in bare silica (< 1.5 pm/K below 90 K) can be overcome.
+
+In this work, we present the design and experimental validation of a pressure-controlled liquid nitrogen calibration system operating along the liquid-vapor saturation curve between 77 and 93 K, cross-referenced against sub-millikelvin platinum RTDs. We systematically characterize seven optical fibers spanning four polymer coating materials (PEEK, Ormocer, Ormocer-T, and polyimide) and outer diameters from 154 um to 434 um across repeated thermal cycles. Our results demonstrate that:
+1. Increasing the outer diameter of PEEK-coated fibers from 155 um to 391-434 um enhances the axial thermal strain transfer by roughly a factor of six, reaching cryogenic sensitivities of 18.90 to 20.59 pm/K with a cycle-to-cycle repeatability better than 4%.
+2. After polarization averaging and 1 s moving-average filtering, thick PEEK-coated FBGs achieve a noise floor below 2 mK and track reference RTDs within an average point-to-point RMS difference of 3.1 mK across stable and drifting cryogenic plateaus, fulfilling the thermometry requirements of DUNE.
+
+This manuscript builds directly upon our earlier RTD thermometry developments for ProtoDUNE-SP published in NIM-A (Nucl. Instrum. Meth. A 1039 (2022) 167091) and is of direct interest to the NIM-A readership working on noble-liquid detectors, cryogenic instrumentation, and fiber-optic sensing in high-energy and neutrino physics.
+
+All authors have approved the manuscript and agree with its submission to NIM-A. We confirm that this work is original, has not been published elsewhere, and is not currently under consideration by another journal.
+
+Thank you very much for your time and consideration.
+
+Sincerely,
+
+V. García (on behalf of the authors)
+Instituto de Física Corpuscular (IFIC), CSIC-Universitat de València
+Valencia, Spain
+

@@ -3,7 +3,6 @@ import json
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
-import uproot
 from scipy.interpolate import interp1d
 
 PATM_PATERNA_BAR = 1.006
@@ -87,6 +86,7 @@ def find_plateaus(values, times_sec, tolerance=0.15, min_length=240):
     return plateaus
 
 def extract_all_plateaus(patm=PATM_PATERNA_BAR):
+    import uproot
     all_points = []
     for run in DATA_RUNS:
         if not os.path.exists(run['root']):
@@ -152,11 +152,16 @@ def extract_all_plateaus(patm=PATM_PATERNA_BAR):
             print(f"Error {run['label']}: {e}")
     return all_points
 
-# Extract plateaus
-pts = extract_all_plateaus()
-print(f"Total plateaus extraídos: {len(pts)}")
-with open('figures/n2_saturation_plateaus_all_fibers.json', 'w') as f:
-    json.dump(pts, f, indent=2)
+# Load or extract plateaus
+if os.path.exists('figures/n2_saturation_plateaus_all_fibers.json'):
+    with open('figures/n2_saturation_plateaus_all_fibers.json', 'r') as f:
+        pts = json.load(f)
+    print(f"Total plateaus cargados de JSON: {len(pts)}")
+else:
+    pts = extract_all_plateaus()
+    print(f"Total plateaus extraídos: {len(pts)}")
+    with open('figures/n2_saturation_plateaus_all_fibers.json', 'w') as f:
+        json.dump(pts, f, indent=2)
 
 P_data = np.array([p['P_abs'] for p in pts])
 T_data = np.array([p['T_rtd'] for p in pts])
@@ -181,20 +186,16 @@ rmse_fit = float(np.sqrt(np.mean([p['res_fit']**2 for p in pts])))
 rmse_nist = float(np.sqrt(np.mean([p['res_nist']**2 for p in pts])))
 mean_res_nist = float(np.mean([p['res_nist'] for p in pts]))
 
-# Crear figura de calidad de publicación con leyendas limpias y ordenadas
-fig, (ax_main, ax_res) = plt.subplots(
-    2, 1, figsize=(9.5, 8.8),
-    gridspec_kw={'height_ratios': [3.3, 1.2], 'hspace': 0.08},
-    sharex=True, dpi=300
-)
+# Crear figura de calidad de publicación (UN SOLO PANEL sin subplot inferior de residuales)
+fig, ax_main = plt.subplots(1, 1, figsize=(9.5, 6.2), dpi=300)
 
 group_styles = {
-    'PEEK (450 µm)':          {'color': '#6A4C93', 'marker': 'D', 'ms': 6.0, 'label': 'PEEK (450 µm) — 3 runs'},
-    'PEEK-3 / FBGS-2 (2025)': {'color': '#1982C4', 'marker': 'v', 'ms': 6.5, 'label': 'PEEK-3 / FBGS-2 (2025)'},
-    'PEEK-3 (200 µm)':        {'color': '#118AB2', 'marker': '^', 'ms': 6.5, 'label': 'PEEK-3 (200 µm) — 3 runs'},
-    'FBGS-2 / ORMOCER (200 µm)':{'color': '#E63946', 'marker': 'o', 'ms': 6.5, 'label': 'FBGS-2 / ORMOCER (200 µm) — 3 runs'},
-    'Polyimide-2 (200 µm)':   {'color': '#2A9D8F', 'marker': 's', 'ms': 6.0, 'label': 'Polyimide-2 (200 µm) — 3 runs'},
-    'PEEK-4 (200 µm)':        {'color': '#F4A261', 'marker': 'P', 'ms': 6.5, 'label': 'PEEK-4 (200 µm) — 3 runs'},
+    'PEEK (450 µm)':             {'color': '#6A4C93', 'marker': 'D', 'ms': 6.0, 'label': 'PEEK-7 (410–420 µm) — 3 runs'},
+    'PEEK-3 / FBGS-2 (2025)':    {'color': '#1982C4', 'marker': 'v', 'ms': 6.5, 'label': 'PEEK-3 / FBGS-2 (2025)'},
+    'PEEK-3 (200 µm)':           {'color': '#118AB2', 'marker': '^', 'ms': 6.5, 'label': 'PEEK-3 (200 µm) — 3 runs'},
+    'FBGS-2 / ORMOCER (200 µm)': {'color': '#E63946', 'marker': 'o', 'ms': 6.5, 'label': 'FBGS-2 / Ormocer (200 µm) — 3 runs'},
+    'Polyimide-2 (200 µm)':      {'color': '#2A9D8F', 'marker': 's', 'ms': 6.0, 'label': 'POLY-2 / Polyimide (200 µm) — 3 runs'},
+    'PEEK-4 (200 µm)':           {'color': '#F4A261', 'marker': 'P', 'ms': 6.5, 'label': 'PEEK-4 (440–450 µm) — 3 runs'},
 }
 
 T_dense = np.linspace(74.0, 95.0, 500)
@@ -216,11 +217,8 @@ for grp_name, style in group_styles.items():
                      fmt=style['marker'], color=style['color'], markersize=style['ms'],
                      mec='black', mew=0.5, ecolor=style['color'], elinewidth=0.8, capsize=2,
                      label=f"{style['label']} (N = {len(grp_pts)})", zorder=10)
-    ax_res.plot([p['T_rtd'] for p in grp_pts], [p['res_nist'] for p in grp_pts],
-                style['marker'], color=style['color'], markersize=style['ms']-0.5,
-                mec='black', mew=0.5, zorder=10)
 
-# Caja de información termodinámica: esquina superior izquierda (T in [75, 83.5], P in [3.5, 5.0], zona 100% despejada)
+# Caja de información termodinámica: esquina superior izquierda
 eq_lines = [
     r'Antoine Saturation Calibration ($N_2$)',
     r'$\log_{10}(P_{\mathrm{abs}}/\mathrm{bar}) = A - \frac{B}{T + C}$',
@@ -235,7 +233,9 @@ eq_text = '\n'.join(eq_lines)
 ax_main.text(0.025, 0.965, eq_text, transform=ax_main.transAxes, fontsize=8.2, va='top',
              bbox=dict(boxstyle='round,pad=0.4', facecolor='white', edgecolor='#4A5568', alpha=0.92, lw=1.0))
 
+ax_main.set_xlabel(r'Temperature $T_{\mathrm{RTD}}$ (K)', fontsize=12, fontweight='bold')
 ax_main.set_ylabel(r'Absolute Pressure $P_{\mathrm{abs}}$ (bar)', fontsize=12, fontweight='bold')
+ax_main.set_xlim(75.0, 94.0)
 ax_main.set_ylim(0.6, 5.0)
 ax_main.set_title(r'Vessel Thermodynamic Equilibrium: $N_2$ Saturation Curve vs. NIST Reference', fontsize=13, fontweight='bold', pad=12)
 
@@ -245,29 +245,20 @@ ax_main.legend(loc='lower right', ncol=1, fontsize=8.0, framealpha=0.92, edgecol
 ax_main.grid(True, which='major', linestyle='--', alpha=0.35)
 ax_main.minorticks_on()
 ax_main.grid(True, which='minor', linestyle=':', alpha=0.15)
-ax_main.tick_params(labelbottom=False)
 
-# Panel de residuales
-ax_res.axhline(0.0, color='black', lw=1.3, label='NIST theoretical saturation (0 K)')
-ax_res.axhline(+0.3, color='#2B9348', ls='--', lw=0.9, alpha=0.7)
-ax_res.axhline(-0.3, color='#2B9348', ls='--', lw=0.9, alpha=0.7)
-ax_res.fill_between([73, 97], -0.3, 0.3, color='#2B9348', alpha=0.08, label='±0.3 K agreement band')
-
-ax_res.set_xlabel(r'Temperature $T_{\mathrm{RTD}}$ (K)', fontsize=12, fontweight='bold')
-ax_res.set_ylabel(r'$T_{\mathrm{RTD}} - T_{\mathrm{NIST}}$ (K)', fontsize=11, fontweight='bold')
-ax_res.set_xlim(75.0, 94.0)
-ax_res.set_ylim(-1.0, 1.0)
-ax_res.legend(loc='upper left', fontsize=8.2, framealpha=0.9, borderpad=0.3, labelspacing=0.3)
-ax_res.grid(True, which='major', linestyle='--', alpha=0.35)
-ax_res.minorticks_on()
-ax_res.grid(True, which='minor', linestyle=':', alpha=0.15)
-
-out_artifact = '/afs/cern.ch/user/v/vgarciap/.gemini/antigravity-ide/brain/81cafc34-7bab-4d53-9c9d-8bd02d211614/n2_saturation_all_fibers.png'
-fig.savefig(out_artifact, dpi=300, bbox_inches='tight')
-fig.savefig('figures/n2_saturation_all_fibers.png', dpi=300, bbox_inches='tight')
-fig.savefig('figures/n2_saturation_all_fibers.pdf', bbox_inches='tight')
-fig.savefig('figures/n2_saturation_with_data.png', dpi=300, bbox_inches='tight')
-fig.savefig('figures/n2_saturation_with_data.pdf', bbox_inches='tight')
+os.makedirs('figures', exist_ok=True)
+os.makedirs('paper_figures', exist_ok=True)
+for out_p in [
+    'figures/n2_saturation_all_fibers2.png',
+    'paper_figures/n2_saturation_all_fibers2.png',
+    'figures/n2_saturation_all_fibers_2.png',
+    'figures/n2_saturation_all_fibers_by_fiber.png',
+    'figures/n2_saturation_all_fibers.png',
+    'figures/n2_saturation_all_fibers.pdf',
+    'figures/n2_saturation_with_data.png',
+    'figures/n2_saturation_with_data.pdf',
+]:
+    fig.savefig(out_p, dpi=300, bbox_inches='tight')
 plt.close(fig)
 
-print("¡Gráficos generados con éxito!")
+print("¡Gráficos de un solo panel generados con éxito!")
