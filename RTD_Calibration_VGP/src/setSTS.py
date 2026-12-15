@@ -141,7 +141,7 @@ class SetSTS:
                 try:
                     # Calcular offsets y RMS
                     offsets = run_instance.offsets(tini=tini, tend=tend)
-                    rms_offsets = run_instance.stat_err_offsets(tini=-20, tend=0)
+                    rms_offsets = run_instance.stat_err_offsets(tini=tini, tend=tend)
                     
                     current_sensors = list(run_instance.sensor_mapping.values())
                     offsets_df = pd.DataFrame(offsets, index=current_sensors, columns=current_sensors)
@@ -269,7 +269,7 @@ class SetSTS:
                 try:
                     # Calcular offsets y RMS
                     offsets_mat = run_obj.offsets(tini=tini, tend=tend)
-                    rms_mat = run_obj.stat_err_offsets(tini=-20, tend=0)
+                    rms_mat = run_obj.stat_err_offsets(tini=tini, tend=tend)
                     
                     print(f"      🔍 DEBUG: offsets_mat shape = {offsets_mat.shape}")
                     print(f"      🔍 DEBUG: offsets_mat index = {list(offsets_mat.index)[:5]}...")

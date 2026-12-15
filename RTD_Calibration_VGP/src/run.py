@@ -59,10 +59,23 @@ class Run:
         if local_base.exists():
             candidates = glob.glob(os.path.join(str(local_base), "**", self.filename + ".txt"), recursive=True)
 
+        # Si no se encuentra en local, buscar en el repositorio de EOS / CERNBox de RTD Calibs
+        if not candidates:
+            eos_candidates = [
+                local_base / "CERNBox_Data" / "RTD_Calibs",
+                Path("/eos/user/j/jcapotor/RTDdata/Data/RTD_Calibs"),
+                Path("/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs"),
+            ]
+            for eos_dir in eos_candidates:
+                if eos_dir.exists():
+                    candidates = glob.glob(os.path.join(str(eos_dir), "**", self.filename + ".txt"), recursive=True)
+                    if candidates:
+                        break
+
         if not candidates:
             raise FileNotFoundError(
-                f"Temperature file '{self.filename}.txt' not found in {local_base}.\n"
-                f"Make sure data files are placed under RTD_Calibration_VGP/data/temperature_files/"
+                f"Temperature file '{self.filename}.txt' not found in {local_base} nor EOS.\n"
+                f"Make sure data files are placed under RTD_Calibration_VGP/data/temperature_files/ or on EOS (/eos/user/j/jcapotor/RTDdata/Data/RTD_Calibs)"
             )
 
         self.path_to_file = candidates[0]

@@ -113,7 +113,7 @@ sensors:
       raised: [55264, 55263]
       round: 1
     30.0:
-      discarded: [55255, 55173, 54926]
+      discarded: [55255, 55173, 54926, 49316]
       raised: [55253, 55168]
       round: 1
     31.0:
@@ -126,7 +126,7 @@ sensors:
       round: 1
     33.0:
       discarded: [54934]
-      raised: [54878, 54876]
+      raised: [55167, 55227]
       round: 1
     34.0:
       discarded: []
@@ -248,6 +248,38 @@ sensors:
       discarded: []
       raised: []
       round: 4
+    64.0:
+      discarded: []
+      raised: []
+      round: 1
+    65.0:
+      discarded: []
+      raised: []
+      round: 1
+    66.0:
+      discarded: []
+      raised: []
+      round: 1
+    67.0:
+      discarded: []
+      raised: []
+      round: 1
+    68.0:
+      discarded: []
+      raised: []
+      round: 1
+    69.0:
+      discarded: []
+      raised: []
+      round: 2
+    70.0:
+      discarded: []
+      raised: []
+      round: 1
+    71.0:
+      discarded: []
+      raised: []
+      round: 1
 
 run_options:
   max_nan_threshold: 40

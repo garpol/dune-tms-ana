@@ -72,12 +72,12 @@ sets:
       Estado: Completamente procesado y analizado.
 
   # ─────────────────────────────────────────────────────────────────────────
-  # Set FUTURE_A: Segundo set de 3ª ronda (PENDIENTE DE CREAR)
+  # Set 62: Segundo set de 3ª ronda (PENDIENTE DE EJECUCIÓN)
   # ─────────────────────────────────────────────────────────────────────────
-  future_set_from_55_56:
+  62:
     round: 3
-    status: future
-    description: "Futuro set de 3ª ronda formado por sensores raised de sets 55 y 56"
+    status: pending
+    description: "Segundo set de 3ª ronda formado por sensores raised de sets 55 y 56"
     
     # Sets padres (2ª ronda)
     parents: [55, 56]
@@ -88,16 +88,36 @@ sets:
     # Total esperado: 2 parents × 6 sensores = 12 sensores
     total_sensors: 12
     
-    # Composición detallada (pendiente)
+    # Composición detallada
     composition:
-      from_set_55: []  # 6 sensores raised del Set 55
-      from_set_56: []  # 6 sensores raised del Set 56 (aún no procesado)
+      from_set_55: [54869, 54870, 54840, 54897, 54845, 55061]  # 6 sensores raised del Set 55
+      from_set_56: []  # 6 sensores raised del Set 56 (pendiente de medir)
     
     notes: |
-      Este set aún no ha sido creado porque:
-      - Set 56 está pendiente de procesamiento
-      - Se requiere identificar los 6 sensores raised de cada set padre
-      - Una vez procesado Set 56, se podrá crear este set de 3ª ronda
+      Set 62 cierra la segunda rama de Ronda 3 del detector horizontal (HD).
+      Los 6 sensores del Set 55 ya están definidos y medidos en Ronda 2.
+      Los 6 sensores restantes se seleccionarán tras la corrida del Set 56.
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Set 63: Cierre jerárquico global de 4ª ronda
+  # ─────────────────────────────────────────────────────────────────────────
+  63:
+    round: 4
+    status: pending
+    description: "Set de 4ª ronda para unificar las dos ramas de Ronda 3 (Sets 57 y 62)"
+    
+    # Sets padres (3ª ronda)
+    parents: [57, 62]
+    
+    # Cada parent aporta 6 sensores raised
+    sensors_per_parent: 6
+    
+    # Total esperado: 2 parents × 6 sensores = 12 sensores
+    total_sensors: 12
+    
+    notes: |
+      Set cumbre de la jerarquía de HD. Conecta directamente la rama izquierda (Set 57)
+      con la rama derecha (Set 62) para propagar los offsets calibrados con mínima incertidumbre.
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SETS DE 2ª RONDA
@@ -144,7 +164,21 @@ sets:
 # La información de raised/discarded está en sensors.yaml
 # Aquí solo se documentan sets que no están en sensors.yaml o tienen info adicional
 
-first_round_sets: {}
+first_round_sets:
+  # Sets de 1ª Ronda para DUNE-HD:
+  hd_1st_round:
+    59: "Calibración inicial de lote HD (12 sensores)"
+    60: "Calibración inicial de lote HD (12 sensores)"
+    64: "Calibración inicial de lote HD (12 sensores)"
+    65: "Calibración inicial de lote HD (12 sensores)"
+  # Sets de 1ª Ronda para DUNE-VD (preservados independientemente):
+  vd_1st_round:
+    61: "Lote Vertical Drift (12 sensores)"
+    66: "Lote Vertical Drift (12 sensores)"
+    67: "Lote Vertical Drift (12 sensores)"
+    68: "Lote Vertical Drift (14 sensores)"
+    70: "Lote Vertical Drift - antes Set 64 VD (12 sensores)"
+    71: "Lote Vertical Drift - antes Set 65 VD (12 sensores)"
 
 # ═══════════════════════════════════════════════════════════════════════════
 # INSTRUCCIONES DE USO

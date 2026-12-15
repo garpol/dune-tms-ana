@@ -1,97 +1,73 @@
-# DEWAR 1m Calibration Analysis
+# DEWAR 1 m FBG & Temperature Analysis
 
-This directory contains analysis tools and notebooks for DEWAR 1m FBG (Fiber Bragg Grating) and temperature calibration data.
+Analysis module and Jupyter notebooks for Fiber Bragg Grating (FBG) optical sensors and cryogenic RTD temperature measurements acquired in the 1 m Dewar setup.
 
-## 📂 Structure
+Raw ROOT files live on EOS at `/eos/user/j/jcapotor/FBGdata/ROOTFiles/Dewar1m/`.
 
-### Core Module
-- **`dewar_analysis.py`** - Main Python module with reusable classes and functions
-  - `DewarDataLoader`: Load and preprocess ROOT files
-  - `DewarAnalyzer`: Statistical analysis and fitting
-  - `DewarPlotter`: Publication-quality plotting
-  - `quick_analysis()`: One-line analysis function
+---
 
-### Notebooks
-- **`DEWAR_GENERAL_ANALYSIS.ipynb`** - General analysis notebook using the module (recommended)
-- **`ROOT_DEWAR_07_11.ipynb`** - Analysis for run 2025-11-07
-- **`ROOT_DEWAR_19_11.ipynb`** - Analysis for run 2025-11-19
-- **`ROOT_DEWAR_29_10.ipynb`** - Analysis for run 2025-10-29
-- **`DEWAR_29_10.ipynb`** - Initial analysis notebook
+## Directory Structure
 
-### Scripts
-- **`example_quick_analysis.py`** - Example script for terminal execution
+```text
+DEWAR_1M/
+├── dewar_analysis.py                       # Reusable analysis module (loader, analyzer, plotter)
+├── example_quick_analysis.py               # Minimal script example for terminal runs
+├── DEWAR_GENERAL_ANALYSIS.executed.ipynb   # General analysis notebook (executed snapshot)
+├── COMPARATIVE_ANALYSIS_07_11_vs_19_11.ipynb  # Run-to-run comparison (07/11 vs 19/11)
+├── DEWAR_29_10.ipynb                       # Initial exploratory notebook (2025-10-29)
+├── ROOT_DEWAR_29_10.ipynb                  # Run 2025-10-29
+├── ROOT_DEWAR_07_11.ipynb                  # Run 2025-11-07
+├── ROOT_DEWAR_19_11.ipynb                  # Run 2025-11-19
+├── ROOT_DEWAR_24_11.ipynb                  # Run 2025-11-24
+├── ROOT_DEWAR_26_11.ipynb                  # Run 2025-11-26
+├── ROOT_DEWAR_28_11.ipynb                  # Run 2025-11-28
+├── ROOT_DEWAR_03_12.ipynb                  # Run 2025-12-03
+├── ROOT_DEWAR_18_12.ipynb                  # Run 2025-12-18
+├── ROOT_DEWAR_19_12.ipynb                  # Run 2025-12-19
+└── README.md                               # This file
+```
 
-### Documentation
-- **`README_ANALYSIS.md`** - Complete API documentation (English)
-- **`GUIA_RAPIDA.md`** - Quick guide (Spanish)
+---
 
-## 🚀 Quick Start
+## Core Module (`dewar_analysis.py`)
 
-### Using the Module (Recommended)
+`dewar_analysis.py` encapsulates the full processing pipeline:
+
+- **`DewarDataLoader(file_path, time_correction_hours=2.0)`**: reads ROOT trees with `uproot`, converts timestamps to `datetime`, and applies the default `+2 h` peak-time alignment.
+- **`DewarAnalyzer(loader, config)`**: resamples Bragg wavelength ($\lambda_B$) and temperature series (`mean`, `std`, standard error), performs weighted linear fits ($T$ vs. $\lambda_B$, reporting `slope_K_nm` and `slope_mK_pm`), and computes inter-sensor offsets.
+- **`DewarPlotter(config)`**: produces time-series, scatter/fit, multi-sensor comparison, and sensor-offset plots.
+- **`quick_analysis(...)`**: single-call wrapper for rapid inspection of a given run and sensor.
+
+### Quick Example
 
 ```python
 from dewar_analysis import quick_analysis
 
-# Analyze Sensor 3 from 2025-11-19, 16:00-18:00
 loader, analyzer, plotter, fit_results = quick_analysis(
-    file_path="/path/to/20251119.root",
+    file_path="/eos/user/j/jcapotor/FBGdata/ROOTFiles/Dewar1m/20251119.root",
     date="2025-11-19",
     start_hour=16,
     end_hour=18,
-    sensor_idx=2  # Sensor 3 (0-based index)
+    sensor_idx=2,  # Sensor 3 (0-based)
+    resample_interval="5min",
 )
+print(f"Slope: {fit_results['slope_mK_pm']:.2f} mK/pm")
 ```
 
-### Using Notebooks
-1. Open `DEWAR_GENERAL_ANALYSIS.ipynb`
-2. Modify parameters (date, time, sensor)
-3. Execute cells
+---
 
-## 📊 Key Features
+## Sensor Mapping
 
-- ✅ Reusable analysis framework
-- ✅ Automatic time correction (+2h for peak data)
-- ✅ Multi-sensor comparison
-- ✅ Weighted linear fitting (T vs λB)
-- ✅ Sensor offset analysis
-- ✅ Publication-ready plots
-
-## 🔧 Requirements
-
-- Python 3.7+
-- uproot
-- numpy
-- pandas
-- matplotlib
-- datetime
-
-## 📝 Sensor Mapping
-
-| Index | Sensor | Height (m) |
-|-------|--------|------------|
-| 0     | Sensor 1 | 2        |
-| 1     | Sensor 2 | 3        |
-| 2     | Sensor 3 | 4        |
-| 3     | Sensor 4 | 5        |
-| 4     | Sensor 5 | 6        |
-
-## 📚 Documentation
-
-For detailed documentation, see:
-- `README_ANALYSIS.md` - Complete API reference
-- `GUIA_RAPIDA.md` - Spanish quick guide
-
-## 🎯 Typical Workflow
-
-1. Load data: `DewarDataLoader(file_path)`
-2. Analyze: `DewarAnalyzer(loader)`
-3. Resample: `analyzer.resample_sensor_data()`
-4. Fit: `analyzer.fit_temperature_vs_wavelength()`
-5. Plot: `DewarPlotter().plot_**()`
-
-## 📧 Contact
-
-DUNE HD Calibration Team
+| Index | Sensor | Height (m) | Notes |
+| :---: | :--- | :---: | :--- |
+| `0` | Sensor 1 | 2 | Active |
+| `1` | Sensor 2 | 3 | Excluded from temperature reference |
+| `2` | Sensor 3 | 4 | Active |
+| `3` | Sensor 4 | 5 | Active |
+| `4` | Sensor 5 | 6 | Typical reference sensor |
 
 ---
-Last Updated: November 19, 2025
+
+## Environment
+
+Requires Python 3.9+ with `uproot`, `numpy`, `pandas`, and `matplotlib`. Local virtual environments (such as `.venv_dewar/`) are ignored in `.gitignore` and should not be committed.

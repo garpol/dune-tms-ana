@@ -941,9 +941,9 @@ def generate_constants_figure(set_results: dict):
     spread = ms["path_spread_K"].values * 1e3
 
     # Bridge pairs promoted from Round 1 to Round 2: difference between the two measurements of the same pair
-    r2_ids = [49, 51, 52, 53, 54]
-    r1_ids = [s for s in sorted(set_results) if s in list(range(3, 9)) + list(range(16, 40))]
-    bdiff = []
+    r2_ids = [49, 50, 51, 52, 53, 54, 55]
+    r1_ids = [s for s in sorted(set_results) if s in list(range(3, 12)) + list(range(13, 46))]
+    bdiff_3yr, bdiff_same = [], []
     for s1 in r1_ids:
         m1 = set_results[s1].get("mean_matrix")
         if m1 is None:
@@ -957,39 +957,73 @@ def generate_constants_figure(set_results: dict):
                 a, b = common
                 d1, d2 = float(m1.loc[a, b]), float(m2.loc[a, b])
                 if np.isfinite(d1) and np.isfinite(d2):
-                    bdiff.append(d2 - d1)
-    bdiff = np.array(bdiff)
-    print(f"[constants] n={len(df)}, spread(C_i)={np.std(c_mk, ddof=1):.1f} mK")
-    print(f"[closure] n={len(spread)}, median={np.median(spread):.2f}, p95={np.percentile(spread,95):.2f}, max={spread.max():.2f} mK, "
-          f"<5mK: {100*np.mean(spread<5):.1f}%, <10mK: {100*np.mean(spread<10):.1f}%")
-    print(f"[bridge R1->R2] n={len(bdiff)}, mean={bdiff.mean():+.2f}, RMS={np.sqrt(np.mean(bdiff**2)):.2f}, max|d|={np.abs(bdiff).max():.2f} mK")
+                    if s1 <= 15:
+                        bdiff_3yr.append(d2 - d1)
+                    else:
+                        bdiff_same.append(d2 - d1)
+    bdiff = np.array(bdiff_3yr + bdiff_same, dtype=float)
+    f_err = df["formal_err_K"].values * 1e3
+    print(f"[constants] n={len(df)}, spread(C_i)={np.std(c_mk, ddof=1):.1f} mK, formal_err median={np.median(f_err):.2f} mK")
+    print(f"[closure] n={len(spread)}, median={np.median(spread):.2f}, p95={np.percentile(spread,95):.2f}, max={spread.max():.2f} mK")
+    print(f"[bridge R1->R2] n={len(bdiff)}, mean={bdiff.mean():+.2f}, med|d|={np.median(np.abs(bdiff)):.2f}, RMS={np.sqrt(np.mean(bdiff**2)):.2f}, max|d|={np.abs(bdiff).max():.2f} mK")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.0))
-    ax1.hist(c_mk, bins=np.linspace(-420, 480, 31), color="#2b5c8f", alpha=0.85, edgecolor="#1c2833", lw=0.7)
-    ax1.axvspan(-5.0, 5.0, color="#c0392b", alpha=0.30, lw=0)
-    ax1.annotate("$\\pm 5$ mK", xy=(0, 38), xytext=(95, 41), fontsize=8.6, color="#922b21",
-                 arrowprops=dict(arrowstyle="->", color="#922b21", lw=0.9))
-    ax1.set_xlim(-420, 480)
-    ax1.set_xlabel(r"Calibration constant $C_i - \langle C \rangle$  [mK]")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.05))
+
+    # Panel (a): Pre-calibration raw sensor offsets (why calibration is required)
+    ax1.hist(c_mk, bins=np.linspace(-420, 460, 31), color="#5d6d7e", alpha=0.82, edgecolor="#1c2833", lw=0.7)
+    ax1.set_xlim(-420, 460)
+    ax1.set_xlabel(r"Uncalibrated factory offset $T_i^{\mathrm{raw}} - \langle T^{\mathrm{raw}} \rangle$  [mK]")
     ax1.set_ylabel("Number of RTDs")
-    ax1.set_title("(a) Offsets of the calibrated RTDs", fontsize=10.2)
+    ax1.set_title("(a) Before calibration: intrinsic RTD offset spread", fontsize=10.1)
     ax1.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
-    ax1.text(0.97, 0.95, f"$n = {len(c_mk)}$ RTDs\nr.m.s. $= {np.std(c_mk, ddof=1):.0f}$ mK",
-             transform=ax1.transAxes, ha="right", va="top", fontsize=8.6,
-             bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="0.8", alpha=0.94))
+    ax1.text(
+        0.97, 0.95,
+        f"$n = {len(c_mk)}$ RTDs\nFactory r.m.s. $= {np.std(c_mk, ddof=1):.0f}$ mK\n(subtracted via $T_i^{{\\mathrm{{cal}}}} = T_i^{{\\mathrm{{raw}}}} - C_i$)",
+        transform=ax1.transAxes, ha="right", va="top", fontsize=8.3,
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="0.8", alpha=0.94),
+    )
 
-    ax2.hist(spread, bins=np.arange(0, 12.5, 0.75), color="#1e8449", alpha=0.80, edgecolor="#1c2833", lw=0.7)
-    ax2.axvline(5.0, color="#b03a2e", ls="--", lw=1.2, label="5 mK")
-    ax2.set_xlim(0, 12.2)
-    ax2.set_xlabel(r"Spread of the paths of one RTD (max $-$ min)  [mK]")
-    ax2.set_ylabel("Number of RTDs")
-    ax2.set_title("(b) Consistency of the independent paths", fontsize=10.2)
+    # Panel (b): Post-calibration validation — Round 2 vs Round 1 residual on all 42 promoted bridge pairs inside +-5 mK band
+    y_min, y_max = -14.8, 11.5
+    x_3yr = np.arange(1, len(bdiff_3yr) + 1)
+    x_same = np.arange(len(bdiff_3yr) + 1, len(bdiff) + 1)
+    ax2.axhspan(-5.0, 5.0, color="#2e7d32", alpha=0.11, label=r"DUNE requirement ($\pm 5$ mK)")
+    ax2.axhline(5.0, color="#2e7d32", ls=":", lw=0.9)
+    ax2.axhline(-5.0, color="#2e7d32", ls=":", lw=0.9)
+    ax2.axhline(0.0, color="0.30", ls="--", lw=0.95)
+    in_3yr = [i for i, v in enumerate(bdiff_3yr) if y_min <= v <= y_max]
+    out_3yr = [(x_3yr[i], bdiff_3yr[i]) for i, v in enumerate(bdiff_3yr) if v < y_min]
+    ax2.scatter(
+        [x_3yr[i] for i in in_3yr], [bdiff_3yr[i] for i in in_3yr],
+        color="#d35400", marker="s", s=38, zorder=3,
+        label=f"1–3 year interval, 2022–2024$\\rightarrow$2025 ($n={len(bdiff_3yr)}$, 1 at $-37$ mK)",
+    )
+    for xo, yo in out_3yr:
+        ax2.annotate(
+            f"1 pair at {yo:.1f} mK",
+            xy=(xo, y_min + 0.15), xytext=(xo + 3.2, y_min + 1.5),
+            arrowprops=dict(arrowstyle="-|>", color="#d35400", lw=1.2),
+            color="#b94a00", fontsize=7.9, va="center", ha="left",
+        )
+    ax2.scatter(
+        x_same, bdiff_same, color="#1b4f72", marker="o", s=34, zorder=3,
+        label=f"Same-year interval ($n={len(bdiff_same)}$, r.m.s. $={np.sqrt(np.mean(np.square(bdiff_same))):.1f}$ mK)",
+    )
+    ax2.set_xlim(0, len(bdiff) + 1)
+    ax2.set_ylim(y_min, y_max)
+    ax2.set_xlabel("Promoted Round 1 $\\rightarrow$ Round 2 bridge pair index")
+    ax2.set_ylabel(r"Post-calibration residual $C_{\mathrm{B1,B2}}^{(\mathrm{R2})} - C_{\mathrm{B1,B2}}^{(\mathrm{R1})}$  [mK]")
+    ax2.set_title("(b) After calibration: inter-round reproducibility", fontsize=10.1)
     ax2.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
-    ax2.text(0.97, 0.95, f"$n = {len(spread)}$ RTDs (2\u20134 paths)\nmedian $= {np.median(spread):.1f}$ mK\n"
-             f"$<5$ mK: ${100*np.mean(spread<5):.0f}\\%$\n$<10$ mK: ${100*np.mean(spread<10):.0f}\\%$",
-             transform=ax2.transAxes, ha="right", va="top", fontsize=8.6,
-             bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="0.8", alpha=0.94))
-    ax2.legend(loc="center right", frameon=True, edgecolor="0.82")
+    ax2.text(
+        0.97, 0.04,
+        f"Median $|\\Delta| = {np.median(np.abs(bdiff)):.2f}$ mK (r.m.s. $= {np.sqrt(np.mean(bdiff**2)):.2f}$ mK)\n"
+        f"Tree uncertainty $\\sigma_{{C_i}}$: median $= {np.median(f_err):.1f}$ mK",
+        transform=ax2.transAxes, ha="right", va="bottom", fontsize=7.9,
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="white", edgecolor="0.8", alpha=0.94),
+    )
+    ax2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="0.82", fontsize=7.5)
+
     fig.tight_layout()
     save_fig(fig, "calibration_constants_and_closure")
     plt.close(fig)

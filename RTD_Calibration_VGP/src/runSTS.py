@@ -15,8 +15,8 @@ class Run:
         Args:
             filename: Nombre del archivo de temperatura
             logfile: DataFrame con el LogFile completo
-            tmin: Tiempo inicial en minutos desde el inicio del run (None = últimos 20 min)
-            tmax: Tiempo final en minutos desde el inicio del run (None = hasta el final)
+            tmin: Tiempo inicial en minutos desde el inicio del run (None = 20-40 min, o últimos 20 min si dura < 40 min)
+            tmax: Tiempo final en minutos desde el inicio del run (None = 20-40 min, o últimos 20 min si dura < 40 min)
             show_references: Si True muestra los 14 canales, si False solo los 12 primeros (corona, sin referencias)
         """
         self.filename = filename
@@ -43,13 +43,26 @@ class Run:
             repo_root = Path(__file__).parents[1].resolve()
             local_base = repo_root / "data" / "temperature_files"
 
-            # Buscar el archivo .txt que coincida con el filename
+            # Buscar el archivo .txt que coincida con el filename en local_base
             text_file = glob.glob(os.path.join(str(local_base), "**", self.filename + ".txt"), recursive=True)
+
+            # Si no se encuentra en local, buscar en el repositorio de EOS / CERNBox de Frame Sensors
+            if not text_file:
+                eos_candidates = [
+                    local_base / "Frame_Sensors",
+                    Path("/eos/user/j/jcapotor/RTDdata/Data/Frame_Sensors"),
+                    Path("/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs"),
+                ]
+                for eos_dir in eos_candidates:
+                    if eos_dir.exists():
+                        text_file = glob.glob(os.path.join(str(eos_dir), "**", self.filename + ".txt"), recursive=True)
+                        if text_file:
+                            break
 
             if not text_file:
                 raise FileNotFoundError(
-                    f"No se encontró el archivo '{self.filename}.txt' en {local_base}.\n"
-                    f"Asegúrate de colocar los archivos de datos en RTD_Calibration_VGP/data/temperature_files/"
+                    f"No se encontró el archivo '{self.filename}.txt' en {local_base} ni en EOS.\n"
+                    f"Asegúrate de colocar los archivos de datos en RTD_Calibration_VGP/data/temperature_files/ o en /eos/user/j/jcapotor/RTDdata/Data/Frame_Sensors/"
                 )
 
             self.path_to_file = text_file[0]
@@ -324,35 +337,38 @@ class Run:
         ax.xaxis.set_major_locator(mdates.MinuteLocator(interval=10))  # Marca cada 10 minutos
         plt.setp(ax.get_xticklabels(), rotation=45, ha="right")  # Rotar etiquetas para legibilidad
 
-    def _calculate_time_window(self):
+    def _resolve_window(self, tmin_val: int = None, tmax_val: int = None):
         """
-        Calcula los tiempos inicial y final para el análisis.
-        Si tmin/tmax no están especificados, usa los últimos 20 minutos del run.
-        
-        Returns:
-            tuple: (time_start, time_20min, time_40min) como timestamps
+        Resuelve la ventana de análisis [tmin, tmax] en minutos desde el inicio.
+        Por defecto usa 20-40 min; si el run dura menos de 40 min, usa los últimos 20 min.
         """
         time_start = self.temperature_data.index.min()
         time_max = self.temperature_data.index.max()
-        
-        # Si no se especificaron tiempos, usar los últimos 20 minutos
-        if self.tmin is None and self.tmax is None:
-            # Últimos 20 minutos del run
-            time_40min = time_max
-            time_20min = time_max - pd.Timedelta(minutes=20)
+        duration = time_max - time_start
+
+        if (tmin_val is None and tmax_val is None) or (tmin_val == 20 and tmax_val == 40):
+            if duration >= pd.Timedelta(minutes=40):
+                t0 = time_start + pd.Timedelta(minutes=20)
+                t1 = time_start + pd.Timedelta(minutes=40)
+            else:
+                t1 = time_max
+                t0 = max(time_start, time_max - pd.Timedelta(minutes=20))
         else:
-            # Usar los tiempos especificados (en minutos desde el inicio)
-            if self.tmin is not None:
-                time_20min = time_start + pd.Timedelta(minutes=self.tmin)
-            else:
-                time_20min = time_start + pd.Timedelta(minutes=20)  # Default 20 min
-            
-            if self.tmax is not None:
-                time_40min = time_start + pd.Timedelta(minutes=self.tmax)
-            else:
-                time_40min = time_max  # Hasta el final
-        
-        return time_start, time_20min, time_40min
+            t0 = time_start + pd.Timedelta(minutes=20 if tmin_val is None else tmin_val)
+            t1 = min(time_start + pd.Timedelta(minutes=40 if tmax_val is None else tmax_val), time_max)
+
+        return time_start, t0, t1
+
+    def _calculate_time_window(self):
+        """
+        Calcula los tiempos inicial y final para el análisis.
+        Si tmin/tmax no están especificados, usa minutos 20-40 desde el inicio
+        (o los últimos 20 minutos si el run dura menos de 40 minutos).
+
+        Returns:
+            tuple: (time_start, time_20min, time_40min) como timestamps
+        """
+        return self._resolve_window(self.tmin, self.tmax)
 
     def create_temperature_plot(self, output_dir: str = "./Plots/") -> None:
         """
@@ -570,28 +586,32 @@ class Run:
         self.create_raw_offset_plot(output_dir=output_dir)
         print(f"Plots saved in {output_dir}")
 
-    def offsets(self, tini: int = 20, tend: int = 40) -> pd.DataFrame:
+    def offsets(self, tini: int = None, tend: int = None) -> pd.DataFrame:
         """
         Calcula los offsets como la media de las diferencias entre pares de sensores
         en una ventana temporal específica.
-        
+
         Args:
-            tini: Tiempo inicial en minutos desde el inicio del run (default: 20)
-            tend: Tiempo final en minutos desde el inicio del run (default: 40)
-        
+            tini: Tiempo inicial en minutos desde el inicio del run (None = 20-40 min, o últimos 20 min si dura < 40 min)
+            tend: Tiempo final en minutos desde el inicio del run (None = 20-40 min, o últimos 20 min si dura < 40 min)
+
         Retorna un DataFrame organizado como una matriz de sensores (filas y columnas).
         """
         try:
             # Calcular ventana temporal
-            time_start = self.temperature_data.index.min()
-            time_20min = time_start + pd.Timedelta(minutes=tini)
-            time_40min = time_start + pd.Timedelta(minutes=tend)
-            
+            if tini is None and tend is None:
+                time_start, time_20min, time_40min = self._calculate_time_window()
+            else:
+                time_start, time_20min, time_40min = self._resolve_window(
+                    20 if tini is None else tini,
+                    40 if tend is None else tend,
+                )
+
             # Filtrar datos en la ventana temporal
             filtered_data = self.temperature_data.loc[time_20min:time_40min]
-            
+
             if filtered_data.empty:
-                print(f"⚠️  WARNING: No data in time window {tini}-{tend} minutes")
+                print(f"⚠️  WARNING: No data in time window {time_20min} - {time_40min}")
                 return pd.DataFrame()
             
             # Obtener los sensores activos (excluyendo los defectuosos)
@@ -614,7 +634,9 @@ class Run:
                             offset_matrix.loc[sensor1, sensor2] = mean_offset
                             offset_matrix.loc[sensor2, sensor1] = -mean_offset  # Relación simétrica inversa
 
-            print(f"Offsets medios calculados exitosamente para ventana {tini}-{tend} min.")
+            tmin_eff = (time_20min - time_start).total_seconds() / 60
+            tmax_eff = (time_40min - time_start).total_seconds() / 60
+            print(f"Offsets medios calculados exitosamente para ventana {tmin_eff:.1f}-{tmax_eff:.1f} min.")
             self.offsets_data = offset_matrix
             return offset_matrix
 
@@ -623,31 +645,39 @@ class Run:
             return pd.DataFrame()
 
 
-    def stat_err_offsets(self, tini: int = -20, tend: int = 0) -> pd.DataFrame:
+    def stat_err_offsets(self, tini: int = None, tend: int = None) -> pd.DataFrame:
         """
         Calcula el error RMS respecto a la media para cada pareja de sensores
-        en una ventana temporal específica (relativa al final del run).
-        
+        en una ventana temporal específica.
+
         Args:
-            tini: Tiempo inicial en minutos desde el FINAL del run (default: -20, últimos 20 minutos)
-            tend: Tiempo final en minutos desde el FINAL del run (default: 0, hasta el final)
-        
+            tini: Minuto inicial desde el inicio del run (None = ventana 20-40 min o últimos 20 min si dura < 40 min; si < 0, relativo al final)
+            tend: Minuto final (si tini < 0, relativo al final del run)
+
         Retorna un DataFrame organizado como una matriz de sensores (filas y columnas).
         """
         try:
             if not hasattr(self, 'offsets_data'):
                 raise ValueError("Debe calcular los offsets antes de calcular los errores RMS.")
 
-            # Calcular ventana temporal relativa al final
-            time_end = self.temperature_data.index.max()
-            time_start_window = time_end + pd.Timedelta(minutes=tini)  # tini es negativo, ej: -20
-            time_end_window = time_end + pd.Timedelta(minutes=tend)    # tend es 0
-            
+            if tini is None and tend is None:
+                time_start, time_start_window, time_end_window = self._calculate_time_window()
+            elif tini is not None and tini < 0:
+                time_start = self.temperature_data.index.min()
+                time_end = self.temperature_data.index.max()
+                time_start_window = time_end + pd.Timedelta(minutes=tini)
+                time_end_window = time_end + pd.Timedelta(minutes=(0 if tend is None else tend))
+            else:
+                time_start, time_start_window, time_end_window = self._resolve_window(
+                    20 if tini is None else tini,
+                    40 if tend is None else tend,
+                )
+
             # Filtrar datos en la ventana temporal
             filtered_data = self.temperature_data.loc[time_start_window:time_end_window]
-            
+
             if filtered_data.empty:
-                print(f"⚠️  WARNING: No data in RMS time window {tini}-{tend} minutes from end")
+                print(f"⚠️  WARNING: No data in RMS time window {time_start_window} - {time_end_window}")
                 return pd.DataFrame()
 
             # Filtrar solo los sensores activos
@@ -669,7 +699,9 @@ class Run:
                         rms_matrix.loc[sensor1, sensor2] = rms_error
                         rms_matrix.loc[sensor2, sensor1] = rms_error  # Simetría
 
-            print(f"Errores RMS calculados exitosamente para ventana {tini}-{tend} min desde final.")
+            tmin_eff = (time_start_window - time_start).total_seconds() / 60
+            tmax_eff = (time_end_window - time_start).total_seconds() / 60
+            print(f"Errores RMS calculados exitosamente para ventana {tmin_eff:.1f}-{tmax_eff:.1f} min.")
             self.rms_offsets = rms_matrix
             return rms_matrix
 
@@ -704,11 +736,8 @@ class Run:
         # Lista para almacenar todos los valores de RMS (para calcular escala global)
         all_rms_values = []
 
-        # Calcular el tiempo de inicio y los intervalos de 20 minutos
-        time_start = self.temperature_data.index.min()
-        time_max = self.temperature_data.index.max()
-        time_20min = time_start + pd.Timedelta(minutes=20)
-        time_40min = time_max
+        # Calcular el tiempo de inicio y la ventana de análisis (20-40 min o últimos 20 min si dura < 40 min)
+        time_start, time_20min, time_40min = self._calculate_time_window()
         
          # Información adicional de los sensores y del run
         first_sensor = self.run_info.get("First_Sensor_ID", "Desconocido")

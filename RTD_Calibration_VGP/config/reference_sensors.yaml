@@ -1,4 +1,211 @@
 reference_sensors:
+  1:
+    ref1_id: 48176
+    ref2_id: 48177
+  2:
+    ref1_id: 48176
+    ref2_id: 48177
   3:
     ref1_id: 48176
     ref2_id: 48177
+  4:
+    ref1_id: 48176
+    ref2_id: 48177
+  5:
+    ref1_id: 48176
+    ref2_id: 48177
+  6:
+    ref1_id: 48421
+    ref2_id: 48177
+  7:
+    ref1_id: 48421
+    ref2_id: 48177
+  8:
+    ref1_id: 48421
+    ref2_id: 48177
+  9:
+    ref1_id: 48421
+    ref2_id: 48422
+  10:
+    ref1_id: 48421
+    ref2_id: 48422
+  11:
+    ref1_id: 48421
+    ref2_id: 48422
+  12:
+    ref1_id: 49215
+    ref2_id: 48422
+  13:
+    ref1_id: 49215
+    ref2_id: 48422
+  14:
+    ref1_id: 49215
+    ref2_id: 48422
+  15:
+    ref1_id: 49215
+    ref2_id: 49262
+  16:
+    ref1_id: 49215
+    ref2_id: 49262
+  17:
+    ref1_id: 49215
+    ref2_id: 49262
+  18:
+    ref1_id: 49263
+    ref2_id: 49262
+  19:
+    ref1_id: 49263
+    ref2_id: 49262
+  20:
+    ref1_id: 49263
+    ref2_id: 49262
+  21:
+    ref1_id: 49263
+    ref2_id: 49264
+  22:
+    ref1_id: 49263
+    ref2_id: 49264
+  23:
+    ref1_id: 49263
+    ref2_id: 49264
+  24:
+    ref1_id: 49265
+    ref2_id: 49264
+  25:
+    ref1_id: 49265
+    ref2_id: 49264
+  26:
+    ref1_id: 49265
+    ref2_id: 49264
+  27:
+    ref1_id: 49265
+    ref2_id: 55174
+  28:
+    ref1_id: 49265
+    ref2_id: 55174
+  29:
+    ref1_id: 49265
+    ref2_id: 55174
+  30:
+    ref1_id: 49317
+    ref2_id: 55174
+  32:
+    ref1_id: 49317
+    ref2_id: 55174
+  33:
+    ref1_id: 49317
+    ref2_id: 49318
+  34:
+    ref1_id: 49317
+    ref2_id: 49318
+  35:
+    ref1_id: 49317
+    ref2_id: 49318
+  36:
+    ref1_id: 48176
+    ref2_id: 49318
+  37:
+    ref1_id: 48176
+    ref2_id: 49318
+  38:
+    ref1_id: 48176
+    ref2_id: 49318
+  39:
+    ref1_id: 48176
+    ref2_id: 48422
+  40:
+    ref1_id: 48176
+    ref2_id: 48422
+  41:
+    ref1_id: 48176
+    ref2_id: 48422
+  42:
+    ref1_id: 49263
+    ref2_id: 48422
+  43:
+    ref1_id: 49263
+    ref2_id: 48422
+  44:
+    ref1_id: 49263
+    ref2_id: 48422
+  45:
+    ref1_id: 49263
+    ref2_id: 55174
+  46:
+    ref1_id: 49263
+    ref2_id: 49262
+  47:
+    ref1_id: 48177
+    ref2_id: 49262
+  48:
+    ref1_id: 48177
+    ref2_id: 49262
+  49:
+    ref1_id: 48177
+    ref2_id: 49262
+  50:
+    ref1_id: 48177
+    ref2_id: 49262
+  51:
+    ref1_id: 48177
+    ref2_id: 49262
+  52:
+    ref1_id: 48177
+    ref2_id: 48421
+  53:
+    ref1_id: 48177
+    ref2_id: 48421
+  54:
+    ref1_id: 48177
+    ref2_id: 48421
+  55:
+    ref1_id: 48177
+    ref2_id: 48421
+  56:
+    ref1_id: 48177
+    ref2_id: 48421
+  57:
+    ref1_id: 48177
+    ref2_id: 48421
+  58:
+    ref1_id: 1003
+    ref2_id: 1004
+  59:
+    ref1_id: 48177
+    ref2_id: 49264
+  60:
+    ref1_id: 49265
+    ref2_id: 49264
+  61:
+    ref1_id: 49265
+    ref2_id: 49264
+  62:
+    ref1_id: 49265
+    ref2_id: 49264
+  63:
+    ref1_id: 49265
+    ref2_id: 49264
+  64:
+    ref1_id: 49265
+    ref2_id: 49317
+  65:
+    ref1_id: 49215
+    ref2_id: 49317
+  66:
+    ref1_id: 49215
+    ref2_id: 49317
+  67:
+    ref1_id: 49215
+    ref2_id: 49317
+  68:
+    ref1_id: 49215
+    ref2_id: 49317
+  69:
+    ref1_id: 49265
+    ref2_id: 49264
+  70:
+    ref1_id: 55174
+    ref2_id: 49263
+  71:
+    ref1_id: 55174
+    ref2_id: 49263
