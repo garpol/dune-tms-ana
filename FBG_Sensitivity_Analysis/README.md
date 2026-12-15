@@ -4,7 +4,7 @@ Framework for thermal sensitivity calibration and cryogenic tracking resolution 
 
 ---
 
-## 🔬 Overview & Fibers Analyzed
+## Overview & Fibers Analyzed
 
 The project analyzes 7 optical fibers (17 individual FBG sensors) across 21 cryogenic runs (cladding diameter $d = 125\ \mu\text{m}$ for all fibers):
 
@@ -21,7 +21,7 @@ The project analyzes 7 optical fibers (17 individual FBG sensors) across 21 cryo
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
 ```
 FBG_Sensitivity_Analysis/
@@ -65,7 +65,7 @@ FBG_Sensitivity_Analysis/
 
 ---
 
-## ⚙️ Analysis Workflow & Criteria
+## Analysis Workflow & Criteria
 
 1. **Quiescent Plateau Criterion**:
    - $\sigma_{\text{spl}} \le 1.5\text{ mK}$ (cubic smoothing spline on RTD reference) AND $\text{PTP} < 150\text{ mK}$.
@@ -78,7 +78,7 @@ FBG_Sensitivity_Analysis/
 
 ---
 
-## 🚀 Quick Execution Guide
+## Quick Execution Guide
 
 ### 1. Synchronize Reference Data
 ```bash
@@ -130,7 +130,7 @@ The resulting 31-slide PDF is generated at `slides/rtd_plateau_quality_all_fiber
 
 ---
 
-## 👥 Authors & Collaborators
+## Authors & Collaborators
 
 - **Victoria Garcia** - RTD & FBG cryogenic calibration analysis (victoriagarciapol@gmail.com)
 - DUNE Cryogenic Instrumentation & Slow Controls Consortium
