@@ -36,16 +36,24 @@ RTD_Calibration_VGP/
 
 ---
 
-## Logbook Single Source of Truth
+## Official Links & Single Source of Truth
 
-The calibration logbook is kept synchronized across three locations:
+| Resource | Role | Location |
+| :--- | :--- | :--- |
+| **`Calibration-LogFile`** (Google Sheet) | Editable master for all RTD runs & `CalibStatus` | [Google Sheet](https://docs.google.com/spreadsheets/d/1FS5J8cZY2-7es1gutmjtokkPUxlqTzx_X8gpVKxBWbQ/edit) |
+| **`DUNE_FD1_TMS_PRODUCTION`** (Google Drive) | Production folder (kits, QA/QC, drawings, shipping) | [Google Drive Folder](https://drive.google.com/drive/folders/19ds74o7D7nJI7QqwSwUqJDJkEmyRObEo) |
+| **`DUNE FD1 TMS production`** (Google Sheet) | Editable master for kit assignments (`T-KitsAssignment`) | [Google Sheet](https://docs.google.com/spreadsheets/d/1rF4loDxAcCje2FZuexs-xv_Xp3eA4C-UmSvTs346Prc/edit) |
+| **`DUNE FD1 TMS QA/QC`** (Google Sheet) | Production QA/QC tracking | [Google Sheet](https://docs.google.com/spreadsheets/d/1TJ3k0j4QfCwhQbLMWLPjO0HmZJ09p3I1833PCpYDSJ0/edit) |
+| **Raw DAQ `.txt` files** (EOS user / project) | Unmodified cryogenic run files (symlinked, never in Git) | `/eos/user/j/jcapotor/RTDdata/Data/` and `/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs/Raw_Data` |
+| **CERNBox Excel backup** (EOS project) | Periodic `.xlsx` backup exported from Drive | `/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs/Calibration-LogFile(reparado-editable).xlsx` |
+| **Overleaf NIMA draft** (`RTD_Calibration_VGP/overleaf/`) | LaTeX manuscript synced with Overleaf via GitHub | [Garpol/Calibs-FD-TMS-Vlc-Vigo-](https://github.com/garpol/Calibs-FD-TMS-Vlc-Vigo-) |
 
-1. **Master Excel on CERNBox (EOS)**:
-   `/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs/Calibration-LogFile(reparado-editable).xlsx`
-2. **Google Drive Sheet mirror**: synced with the same cell structure (`DUNE-HD_LogFile` and `CalibStatus`).
-3. **Local CSV copy**: `RTD_Calibration_VGP/data/LogFile.csv`, read directly by the analysis scripts.
+### Synchronization Workflow
 
-Use `RTD_Calibration_VGP/scripts/fix_eos_logfile_xlsx.py --dry-run` (or `--apply` with automatic timestamped backup) to verify logbook patches against the EOS workbook.
+1. **Google Drive is the single editable source** for `Calibration-LogFile` and `DUNE FD1 TMS production` (including kit updates from Jesús).
+2. **CERNBox (EOS)** stores the raw DAQ `.txt` files (backed up incrementally with `RTD_Calibration_VGP/scripts/sync_raw_data.sh`) and periodic `.xlsx` snapshots exported from Google Drive.
+3. **Local `data/LogFile.csv`** (and local CSV exports for `kits_pool.py`) are refreshed from Google Drive whenever the spreadsheets are updated. Use `RTD_Calibration_VGP/scripts/fix_eos_logfile_xlsx.py --dry-run` to check consistency on EOS `.xlsx` backups.
+4. **Temporary scratch space:** use the ignored `tmp/` folder at the repository root for ad-hoc exports or quick tests that can be emptied periodically.
 
 ---
 

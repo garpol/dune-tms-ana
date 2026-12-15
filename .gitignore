@@ -13,6 +13,7 @@ dist/
 DEWAR_1M/.venv_dewar/
 
 # Temporary test and debug directories
+tmp/
 tmp_*/
 tmp_debug*/
 tmp_outliers*/
