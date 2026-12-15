@@ -130,6 +130,19 @@ The resulting 31-slide PDF is generated at `slides/rtd_plateau_quality_all_fiber
 
 ---
 
+## Fiber Inventory & Datasheets (CERNBox / EOS)
+
+Manufacturer datasheets, quotations, delivery notes, and the master lab inventory are stored on CERNBox (requires CERN login) and indexed locally in `reference/fiber_specs_index.csv`:
+
+- **Master Fiber Inventory (`FiberID.xlsx`):**
+  - CERNBox: https://cernbox.cern.ch/files/spaces/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Fibers/MAPPING
+  - EOS (`lxplus`): `/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Fibers/MAPPING/FiberID.xlsx`
+- **Specifications, Delivery Notes & Batch History (`Specifications/`):**
+  - CERNBox: https://cernbox.cern.ch/files/spaces/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Fibers/Specifications
+  - EOS (`lxplus`): `/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Fibers/Specifications/` (includes `README_SPECS.md`, `README_FIBER_CONTEXT.md`, `Fiber_Specs_Index.csv`, and `DUNE_FD-VD_2026_22260257/`)
+
+---
+
 ## Authors & Collaborators
 
 - **Victoria Garcia** - RTD & FBG cryogenic calibration analysis (victoriagarciapol@gmail.com)
