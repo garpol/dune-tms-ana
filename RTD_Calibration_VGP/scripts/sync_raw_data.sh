@@ -3,7 +3,7 @@
 # - No borra nada en destino (sin --delete) y no sobrescribe ficheros ya copiados (--ignore-existing).
 # - Solo copia Frame_Sensors y RTD_Calibs.
 # Uso manual:   bash sync_raw_data.sh
-# Uso periodico: acrontab -e  ->  */30 * * * * lxplus.cern.ch bash /afs/cern.ch/work/v/vgarciap/rtd-calibration-ana/RTD_Calibration_VGP/scripts/sync_raw_data.sh >> /afs/cern.ch/work/v/vgarciap/sync_raw_data.log 2>&1
+# Uso periodico: acrontab -e  ->  */30 * * * * lxplus.cern.ch bash /afs/cern.ch/work/v/vgarciap/dune-tms-ana/RTD_Calibration_VGP/scripts/sync_raw_data.sh >> /afs/cern.ch/work/v/vgarciap/sync_raw_data.log 2>&1
 
 SRC="/eos/user/j/jcapotor/RTDdata/Data"
 DST="/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs/Raw_Data"

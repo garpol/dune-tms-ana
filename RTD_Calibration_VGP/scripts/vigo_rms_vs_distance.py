@@ -27,7 +27,7 @@ import pandas as pd
 import yaml
 
 REPO_PKG = Path(__file__).resolve().parents[1]          # .../RTD_Calibration_VGP
-WORKSPACE = REPO_PKG.parent                              # .../rtd-calibration-ana
+WORKSPACE = REPO_PKG.parent                              # .../dune-tms-ana
 if str(WORKSPACE) not in sys.path:
     sys.path.insert(0, str(WORKSPACE))
 
