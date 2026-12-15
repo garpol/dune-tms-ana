@@ -47,7 +47,7 @@ EOS_FALLBACKS = [
 LOGFILE_PATH = REPO_PKG / "data" / "LogFile.csv"
 SENSORS_YAML = REPO_PKG / "config" / "sensors.yaml"
 TREE_RESULTS_CSV = REPO_PKG / "data" / "results" / "calibration_constants_tree.csv"
-OVERLEAF_FIGS = REPO_PKG / "overleaf" / "figures"
+PAPER_FIGS_DIR = REPO_PKG / "outputs" / "paper_figures"
 
 N_CROWN = 12
 
@@ -76,14 +76,14 @@ def apply_pub_style():
 
 
 def save_fig(fig, stem: str, dpi: int = 250):
-    OVERLEAF_FIGS.mkdir(parents=True, exist_ok=True)
+    PAPER_FIGS_DIR.mkdir(parents=True, exist_ok=True)
     preview_dir = REPO_PKG / "docs" / "paper_figures_preview"
     preview_dir.mkdir(parents=True, exist_ok=True)
-    pdf_path = OVERLEAF_FIGS / f"{stem}.pdf"
+    pdf_path = PAPER_FIGS_DIR / f"{stem}.pdf"
     png_path = preview_dir / f"{stem}.png"
     fig.savefig(pdf_path)
     fig.savefig(png_path, dpi=dpi)
-    print(f"  Saved: {pdf_path.name} (Overleaf) & {png_path.name} (preview)")
+    print(f"  Saved: {pdf_path} & {png_path.name} (preview)")
 
 
 def build_file_index() -> dict[str, Path]:
@@ -1288,7 +1288,17 @@ def main():
     parser.add_argument("--trees", action="store_true")
     parser.add_argument("--frame-ref58", action="store_true")
     parser.add_argument("--all", action="store_true")
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Optional output directory for publication vector PDFs (default: RTD_Calibration_VGP/outputs/paper_figures).",
+    )
     args = parser.parse_args()
+
+    global PAPER_FIGS_DIR
+    if args.out_dir is not None:
+        PAPER_FIGS_DIR = args.out_dir.expanduser().resolve()
 
     lf, sensors_cfg = load_metadata()
     file_idx = build_file_index()

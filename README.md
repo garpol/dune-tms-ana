@@ -9,7 +9,7 @@
 | Activity | Where to Edit / Run | Link / Path |
 | :--- | :--- | :--- |
 | **Analysis code, scripts & figure generation** | This repository (`dune-tms-ana`, branch `develop`) | [github.com/garpol/dune-tms-ana](https://github.com/garpol/dune-tms-ana) |
-| **RTD Calibration NIMA paper (LaTeX)** | Overleaf (`Calibs FD TMS (Vlc-Vigo)`), synced locally in `RTD_Calibration_VGP/overleaf/` | [github.com/garpol/Calibs-FD-TMS-Vlc-Vigo-](https://github.com/garpol/Calibs-FD-TMS-Vlc-Vigo-) |
+| **RTD Calibration NIMA paper (LaTeX)** | Overleaf (`Calibs FD TMS (Vlc-Vigo)`, separate GitHub repo — edited collaboratively in Overleaf, no local copy in this repo) | [github.com/garpol/Calibs-FD-TMS-Vlc-Vigo-](https://github.com/garpol/Calibs-FD-TMS-Vlc-Vigo-) |
 | **FBG Sensitivity NIMA paper (LaTeX)** | Overleaf (separate GitHub repo); NIMA cover letter & highlights in `FBG_Sensitivity_Analysis/submission_nima/` | [github.com/garpol/Draft-paper-fibras-rep.-2026](https://github.com/garpol/Draft-paper-fibras-rep.-2026) |
 | **RTD logbooks & kit production tables** | Google Drive (editable master); periodic backups on CERNBox/EOS | See links in [RTD_Calibration_VGP/README.md](RTD_Calibration_VGP/README.md) |
 | **Raw cryogenic `.txt` and `.root` data** | CERNBox / EOS (read-only via symlinks, never committed to Git) | `/eos/user/j/jcapotor/` and `/eos/project/n/neutrinos-ific/` |
@@ -31,7 +31,7 @@
 
 ```text
 dune-tms-ana/
-├── RTD_Calibration_VGP/       # RTD mass calibration pipeline, LogFile, configs, scripts & Overleaf repo
+├── RTD_Calibration_VGP/       # RTD mass calibration pipeline, LogFile, configs, scripts & figure generators
 ├── FBG_Sensitivity_Analysis/  # Cryogenic FBG thermal sensitivity & tracking analysis + NIMA paper tools
 ├── DEWAR_1M/                  # 1 m Dewar FBG/RTD ROOT analysis module and run notebooks
 ├── scripts/                   # Shared helper utilities (calculate_set_constants.py, cleanup_temp_dirs.sh, ...)

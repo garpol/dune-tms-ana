@@ -49,8 +49,7 @@ calibration_constants_and_errors.xlsx
 RTD_Calibration_VGP/outputs/
 outputs/
 
-# Heavy binary exports, local figure previews, and external Overleaf sub-repo
-RTD_Calibration_VGP/overleaf/
+# Heavy binary exports and local figure previews
 RTD_Calibration_VGP/docs/paper_figures_preview/
 RTD_Calibration_VGP/docs/*.pdf
 RTD_Calibration_VGP/docs/**/*.pptx

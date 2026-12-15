@@ -30,8 +30,7 @@ RTD_Calibration_VGP/
 │   ├── kits_pool.py                # FD-HD APA kit production & calibrated sensor pool tracking
 │   └── sync_raw_data.sh            # Helper to sync raw run .txt files from EOS
 ├── notebooks/                      # Interactive Jupyter notebooks (SET_BUENO, RUN_BUENO, STS, TREE)
-├── docs/                           # Working notes (kit plan, Vigo CFD feedback)
-└── overleaf/                       # Independent Git repo linked to Overleaf (Calibs-FD-TMS-Vlc-Vigo-)
+└── docs/                           # Working notes (kit plan, Vigo CFD feedback)
 ```
 
 ---
@@ -46,7 +45,7 @@ RTD_Calibration_VGP/
 | **`DUNE FD1 TMS QA/QC`** (Google Sheet) | Production QA/QC tracking | [Google Sheet](https://docs.google.com/spreadsheets/d/1TJ3k0j4QfCwhQbLMWLPjO0HmZJ09p3I1833PCpYDSJ0/edit) |
 | **Raw DAQ `.txt` files** (EOS user / project) | Unmodified cryogenic run files (symlinked, never in Git) | `/eos/user/j/jcapotor/RTDdata/Data/` and `/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs/Raw_Data` |
 | **CERNBox Excel backup** (EOS project) | Periodic `.xlsx` backup exported from Drive | `/eos/project/n/neutrinos-ific/02-Temperature_Monitor_System/IFIC/Lab_Tests/RTD_Calibs/Calibration-LogFile(reparado-editable).xlsx` |
-| **Overleaf NIMA draft** (`RTD_Calibration_VGP/overleaf/`) | LaTeX manuscript synced with Overleaf via GitHub | [Garpol/Calibs-FD-TMS-Vlc-Vigo-](https://github.com/garpol/Calibs-FD-TMS-Vlc-Vigo-) |
+| **Overleaf NIMA draft** (`Calibs FD TMS (Vlc-Vigo)`) | LaTeX manuscript edited collaboratively in Overleaf (linked to separate GitHub repo; no local copy in `dune-tms-ana`) | [Garpol/Calibs-FD-TMS-Vlc-Vigo-](https://github.com/garpol/Calibs-FD-TMS-Vlc-Vigo-) |
 
 ### Synchronization Workflow
 
@@ -68,7 +67,7 @@ Reads `data/LogFile.csv`, `config/sensors.yaml`, and raw `.txt` files over the 2
 ```
 
 ### 2. Regenerate NIMA Paper Figures & Dataset Statistics
-Outputs publication vector PDFs directly to `overleaf/figures/` and PNG previews to `docs/paper_figures_preview/`:
+Outputs publication vector PDFs to `outputs/paper_figures/` (override with `--out-dir`) and PNG previews to `docs/paper_figures_preview/`:
 ```bash
 .venv/bin/python RTD_Calibration_VGP/scripts/generate_paper_figures.py --stats --all
 ```
@@ -90,16 +89,9 @@ Outputs publication vector PDFs directly to `overleaf/figures/` and PNG previews
 
 ---
 
-## Overleaf Paper Synchronization
+## Overleaf Paper Workflow
 
-`RTD_Calibration_VGP/overleaf/` is an independent Git repository synchronized with Overleaf via GitHub (`garpol/Calibs-FD-TMS-Vlc-Vigo-`). To avoid merge conflicts when co-authors edit in Overleaf:
+The RTD Calibration NIMA manuscript lives in Overleaf (`Calibs FD TMS (Vlc-Vigo)`), backed by its own separate GitHub repository (`garpol/Calibs-FD-TMS-Vlc-Vigo-`). Because multiple co-authors edit the paper simultaneously, **no local clone is kept inside `dune-tms-ana`**:
 
-1. **Before editing locally:** in Overleaf click `Menu -> GitHub -> Push Overleaf changes to GitHub`, then run:
-   ```bash
-   git -C RTD_Calibration_VGP/overleaf pull --rebase origin main
-   ```
-2. **After committing local changes/figures:** push and pull into Overleaf:
-   ```bash
-   git -C RTD_Calibration_VGP/overleaf push origin main
-   ```
-   Then click `Menu -> GitHub -> Pull GitHub changes into Overleaf`.
+1. Edit LaTeX text collaboratively in Overleaf (which syncs with `garpol/Calibs-FD-TMS-Vlc-Vigo-`).
+2. Generate updated vector figures here with `generate_paper_figures.py` (saved to `RTD_Calibration_VGP/outputs/paper_figures/`) and upload the updated PDFs to Overleaf.
