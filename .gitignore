@@ -51,7 +51,7 @@ outputs/
 
 # Heavy binary exports and local figure previews
 RTD_Calibration_VGP/docs/paper_figures_preview/
-RTD_Calibration_VGP/docs/*.pdf
+RTD_Calibration_VGP/docs/**/*.pdf
 RTD_Calibration_VGP/docs/**/*.pptx
 RTD_Calibration_VGP/docs/Calibration-LogFile*.csv
 RTD_Calibration_VGP/docs/DUNE FD1 TMS production*.csv
