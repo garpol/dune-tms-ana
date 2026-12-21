@@ -135,7 +135,7 @@ p4_label = (
     f"Mean = {mean_p4:.1f} mK ({mean_p4_no_outliers:.1f} mK exc. outliers)"
 )
 p3_label = (
-    r"$\mathbf{POLY}$-$\mathbf{2}$ ($155\,\mu\mathrm{m}$)" + "\n"
+    r"$\mathbf{PEEK}$-$\mathbf{3}$ ($155\,\mu\mathrm{m}$)" + "\n"
     f"Mean = {mean_p3:.1f} mK"
 )
 
@@ -146,7 +146,7 @@ ax.hist(rms_peek3, bins=bins, color="#e07a5f", alpha=0.78, edgecolor="white", li
 
 ax.set_xlabel(r"$\mathrm{RMS}(T_{\mathrm{FBG}} - T_{\mathrm{RTD}})$ (mK)")
 ax.set_ylabel("Number of plateaus")
-ax.set_title("Tracking Residual Distribution: PEEK-4 vs POLY-2", fontweight="bold", pad=8)
+ax.set_title("Tracking Residual Distribution: PEEK-4 vs PEEK-3", fontweight="bold", pad=8)
 ax.set_xlim(0, 20)
 ax.set_ylim(0, 8.5)
 ax.grid(True, linestyle=":", alpha=0.55)
@@ -155,9 +155,10 @@ ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#cccccc
 fig.tight_layout()
 PAPER_DIR = "paper_figures"
 os.makedirs(PAPER_DIR, exist_ok=True)
-for d in (OUTPUT_DIR, PAPER_DIR, BRAIN_DIR):
+for d in (OUTPUT_DIR, PAPER_DIR):
     fig.savefig(os.path.join(d, "peek4_vs_peek3_rms_histogram_overlaid.pdf"), dpi=300)
     fig.savefig(os.path.join(d, "peek4_vs_peek3_rms_histogram_overlaid.png"), dpi=300)
+fig.savefig("/afs/cern.ch/work/v/vgarciap/Draft-paper-fibras-rep.-2026/figures/peek4_vs_peek3_rms_histogram_overlaid.pdf", dpi=300)
 plt.close(fig)
 
 print("Generated updated overlaid histogram matching Anselmo's request.")
